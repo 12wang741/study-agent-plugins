@@ -31,9 +31,11 @@ def test_tool_list_by_mode(host_app, server_app):
     host, server = names(host_app), names(server_app)
     assert HOST_ONLY <= host and not (HOST_ONLY & server)
     assert {"deep_learning_start", "deep_learning_reply", "deep_learning_advance", "deep_learning_status",
-            "deep_learning_exit", "cards_due", "cards_export", "deep_research_start", "deep_research_status",
-            "deep_research_report"} <= server
-    assert len(host) == 17
+            "deep_learning_exit", "cards_export", "deep_research_start", "deep_research_status",
+            "deep_research_report", "case_sim_start", "case_sim_reveal", "case_sim_cases", "mechanism_chain_start",
+            "mechanism_render", "srs_due", "srs_review", "srs_stats", "srs_import", "srs_optimize"} <= server
+    assert "cards_due" not in server  # 由 srs_due 取代
+    assert len(server) == 30 and len(host) == 34
     assert all(TOOL_NAME.fullmatch(name) and len(name) <= 64 for name in host)
 
 
@@ -68,9 +70,9 @@ def test_unexpected_exception_is_reported_not_raised(host_app, capsys):
     def boom(app, args):
         raise RuntimeError("kaput")
 
-    description, schema, _ = server.tools["cards_due"]
-    server.tools["cards_due"] = (description, schema, boom)
-    err, text = call(server, "cards_due", {})
+    description, schema, _ = server.tools["srs_due"]
+    server.tools["srs_due"] = (description, schema, boom)
+    err, text = call(server, "srs_due", {})
     assert err and "RuntimeError" in text and "kaput" in capsys.readouterr().err
 
 
@@ -97,11 +99,11 @@ def test_real_stdio_with_mcp_sdk(tmp_path):
                 await session.initialize()
                 listed = await session.list_tools()
                 started = await session.call_tool("deep_learning_start", {"request": "酸碱平衡"})
-                due = await session.call_tool("cards_due", {})
+                due = await session.call_tool("srs_due", {})
                 return listed, started, due
 
     listed, started, due = asyncio.run(run())
-    assert len(listed.tools) == 17 and mcp is not None
+    assert len(listed.tools) == 34 and mcp is not None
     def is_error(result) -> bool:  # SDK 1.x 用 isError，新版用 is_error
         return bool(getattr(result, "is_error", None) or getattr(result, "isError", None))
 

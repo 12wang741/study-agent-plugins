@@ -32,9 +32,10 @@
 | `before_turn(turn, message)` / `after_turn(turn)` | 每轮前后；程序判分在这里 |
 | `on_enter(turn, to)` / `on_exit(turn) -> str` | 进入阶段 / 用户退出 |
 | `poll(turn)` | 宿主查进度（`*_status`） |
+| `ACTIONS: dict[名称, (turn, args) -> dict]` | 流程内的附加动作，由 `FlowEngine.act(session_id, plugin, action, args)` 调用（只在流程 active 时）；返回值与 `blocks` 一起回给宿主。例：病例模拟的 `reveal`（披露台账） |
 | `render_state(turn) -> str` / `progress(data) -> dict` | 给模型看的状态摘要 / 给用户看的进度 |
 
-`turn` 提供 `data`、`state`、`services`（`sink`、`research`）、`notes`、`blocks`、`report`、
+`turn` 提供 `data`、`state`、`services`（`sink`、`research`、`cases`）、`notes`、`blocks`、`report`、
 `direct_reply` 和 `enter(to, summary)`。
 
 ## 工具（MCP 名称）
@@ -55,6 +56,27 @@
 
 非法转移、补丁不合法返回 `{"ok": false, "detail": "…"}`（正常结果，不是工具错误）；会话不存在、
 参数类型错误等返回 MCP `isError: true`。
+
+## 卡片模型（插件之间的唯一接口）
+
+所有插件生成的卡片都是 `cards.CardIn`：`{kind: basic | cloze, front ≤300, back ≤600}`，经 `Sink.add_cards(topic, cards, origin)`
+写入卡片目录 `cards.json`（每条加上 `id`、`topic`、`origin`、`created_at`、`next_review_at`；同主题同正面去重）。`origin` 约定为
+`<插件>:<会话或来源>`，如 `deep_learning:…`、`case_sim:…`、`mechanism_chain:…`、`import:apkg`。
+
+间隔复习（`srs.SrsService`）不复制卡片内容：每次操作先读 `Sink.load_cards()`，把没见过的卡纳入 FSRS 排期
+（首次到期 = `next_review_at`），排期状态和复习记录单独存在 `StateStore` 的 `srs-deck` 键下。所以任何插件只要写卡片目录，
+卡片就自动进入复习；导入（Markdown / CSV / `.apkg`）也只是写卡片目录。
+
+## 病例库
+
+`ports.CaseLibrary`：`list()` 返回不含答案的摘要，`get(case_id)` 返回完整病例，`match(text)` 按 id / 标题 / 标签匹配。默认实现按顺序读包内 `case_sim/cases/*.json`
+和数据目录 `cases/*.json`，后者同 id 覆盖前者。病例格式见 `case_sim/cases.py`（`Case` 模型，含病史条目、查体、检查及
+必要 / 不必要 / 有害分类、诊断与同义词、鉴别诊断、处理关键词、评分权重）。
+
+## 与 Anki 的关系
+
+现在只做文件级互通：导出 Markdown / CSV / `.apkg`，导入 Markdown / CSV / 旧版兼容 `.apkg`。经 AnkiConnect 的双向同步
+**没有实现**——计划中的做法是可选的宿主侧适配器（需要 Anki 桌面端在本机运行），落地前不会提供任何假装同步的工具。
 
 ## 错误处理
 

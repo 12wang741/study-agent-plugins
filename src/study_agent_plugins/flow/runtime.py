@@ -6,7 +6,9 @@
 - :meth:`FlowEngine.reply`   把用户这一轮的原话交给流程（客观题在这里由程序判分；「开始」「停止」「退出」也在这里处理）；
 - :meth:`FlowEngine.advance` 模型唯一能改状态的方式：``to`` + ``state_patch`` + ``phase_summary``。
   补丁先用 pydantic（``extra=forbid``）校验，再由插件的 ``guard`` 判断转移是否合法；不合法返回中文原因，阶段不变；
-- :meth:`FlowEngine.poll`    读后台任务（深度研究），完成后交付结果。
+- :meth:`FlowEngine.poll`    读后台任务（深度研究），完成后交付结果；
+- :meth:`FlowEngine.act`     插件自定义动作（``handler.ACTIONS``），例如病例模拟的「揭示病例事实」。动作可以读写状态，
+  返回值并入结果；不合法时抛 :class:`PluginError`。
 
 每次调用结束都会调用插件的 ``after_turn`` 并保存状态。返回值里 ``display`` 是要原样展示给用户的 Markdown。
 """
@@ -24,7 +26,7 @@ from pydantic import BaseModel, ValidationError
 from study_agent_plugins.errors import PluginError
 from study_agent_plugins.flow.render import render_blocks
 from study_agent_plugins.flow.spec import FLOW_DONE, Phase, Plugin
-from study_agent_plugins.ports import ResearchRunner, Sink, StateStore
+from study_agent_plugins.ports import CaseLibrary, ResearchRunner, Sink, StateStore
 
 EXIT_COMMANDS = ("退出", "结束学习", "停止流程")
 ACTIVE = "active"
@@ -39,6 +41,7 @@ SUMMARY_LIMIT = 400
 class Services:
     sink: Sink
     research: ResearchRunner | None = None
+    cases: CaseLibrary | None = None
 
 
 def _now() -> str:
@@ -226,6 +229,19 @@ class FlowEngine:
         if state["status"] == ACTIVE and hook is not None:
             hook(turn)
         return self._finish(session_id, turn, include_prompts=bool(turn.phase_changes), extra={"ok": True})
+
+    def act(self, session_id: str, plugin_name: str, action: str, args: dict[str, Any]) -> dict[str, Any]:
+        state = self.load(session_id, plugin_name)
+        plugin = self.plugin(state["plugin"])
+        handler_fn = getattr(plugin.handler, "ACTIONS", {}).get(action)
+        if handler_fn is None:
+            raise PluginError(f"「{plugin.title}」没有动作 {action}。")
+        if state["status"] != ACTIVE:
+            raise PluginError(f"「{plugin.title}」不在进行中（{state['status']}）。")
+        turn = Turn(plugin=plugin, state=state, services=self.services)
+        result = handler_fn(turn, args)
+        state["updated_at"] = _now()
+        return self._finish(session_id, turn, include_prompts=bool(turn.phase_changes), extra={"ok": True, **result})
 
     def status(self, session_id: str, plugin_name: str | None = None) -> dict[str, Any]:
         state = self.load(session_id, plugin_name)

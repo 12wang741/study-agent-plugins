@@ -25,7 +25,7 @@ DSH 是 `mcp__study_agent__deep_learning_start`，Claude Code 是 `mcp__plugin_s
 
 ## 其他工具
 
-- `cards_due`：今天到期需要复习的卡片。
-- `cards_export`：把卡片导出为 Markdown、Anki CSV 或 .apkg（数据目录 `exports/` 下）。
+- `srs_due` / `srs_review`：间隔复习（FSRS），本流程写入的卡片会自动纳入排期，详见技能 spaced-review。
+- `cards_export`：把卡片导出为 Markdown、Anki CSV、.apkg 或复习日程 .ics（数据目录 `exports/` 下）。
 
 数据默认在 `~/.study-agent-plugins/`（环境变量 `SAP_DATA_DIR` 可改）。

@@ -19,6 +19,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from study_agent_plugins.cards import CardIn
+
 ANGLES = ("类比", "临床病例", "机制图", "对比表", "反例", "口诀")
 MAX_ANGLES = 2
 MAX_GUIDE_MISSES = 2
@@ -97,12 +99,6 @@ class ShortResult(_Strict):
 class CheckPatch(_Strict):
     items: list[CheckItemIn] | None = Field(default=None, min_length=3, max_length=5)
     short_result: ShortResult | None = None
-
-
-class CardIn(_Strict):
-    kind: Literal["basic", "cloze"]
-    front: str = Field(min_length=1, max_length=300)
-    back: str = Field(min_length=1, max_length=600)
 
 
 class ConsolidatePatch(_Strict):

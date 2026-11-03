@@ -1,0 +1,22 @@
+{
+  "name": "mechanism_chain",
+  "title": "机制链",
+  "version": "0.1.0",
+  "description": "病理生理机制链：把一个疾病拆成「病因 → 机制 → 临床表现 / 检查 / 治疗」的因果图（程序校验），追问「为什么」逐层展开，程序按图出题判分，最后把机制图和卡片写入学习记录。",
+  "entry": {
+    "commands": ["机制链", "病理生理机制链", "病理生理", "机制图"],
+    "resume_command": "继续机制链"
+  },
+  "flow": {
+    "system_prompt": "prompts/system.md",
+    "start_phase": "build",
+    "max_output_tokens": 1500,
+    "budget": {"max_turns": 40, "max_tokens": 400000, "fallback_phase": "consolidate"},
+    "phases": [
+      {"id": "build", "title": "构建机制链", "prompt": "prompts/build.md", "next": ["drill", "quiz"], "effort": "medium"},
+      {"id": "drill", "title": "追问为什么", "prompt": "prompts/drill.md", "next": ["quiz"], "effort": "medium"},
+      {"id": "quiz", "title": "小测", "prompt": "prompts/quiz.md", "next": ["consolidate"], "effort": "low"},
+      {"id": "consolidate", "title": "巩固", "prompt": "prompts/consolidate.md", "next": ["done"], "effort": "low"}
+    ]
+  }
+}

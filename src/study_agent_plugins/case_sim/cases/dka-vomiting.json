@@ -1,0 +1,430 @@
+{
+ "id": "dka-vomiting",
+ "title": "恶心呕吐、腹痛（青年女性，1 型糖尿病）",
+ "teaching_example": true,
+ "source": "教学示例：依据常见教材内容编写的虚构病例，不是真实病人；数值仅供练习，临床决策以现行指南为准。",
+ "setting": "急诊科",
+ "tags": [
+  "呕吐",
+  "腹痛",
+  "内分泌",
+  "糖尿病"
+ ],
+ "patient": {
+  "age": 19,
+  "sex": "女",
+  "persona": "大学生，很虚弱、有点犯困，回答慢，陪同的室友在旁边。"
+ },
+ "chief_complaint": "恶心、呕吐伴腹痛 1 天",
+ "opening": "医生，我一直想吐，肚子也痛，浑身没劲……",
+ "history": [
+  {
+   "id": "h1",
+   "category": "现病史",
+   "label": "起病与呕吐",
+   "fact": "昨天开始恶心，吐了四五次，都是吃的东西和水，没有血；今天越来越没力气。",
+   "key": true
+  },
+  {
+   "id": "h2",
+   "category": "现病史",
+   "label": "腹痛性质",
+   "fact": "整个肚子隐隐地痛，不是一阵阵绞痛，没有固定在哪里。",
+   "key": false
+  },
+  {
+   "id": "h3",
+   "category": "现病史",
+   "label": "口渴多尿",
+   "fact": "这几天特别渴，喝很多水，尿也多。",
+   "key": true
+  },
+  {
+   "id": "h4",
+   "category": "现病史",
+   "label": "胰岛素使用",
+   "fact": "有 1 型糖尿病，平时打胰岛素；前天感冒没胃口，怕低血糖，就自己停了两天胰岛素。",
+   "key": true
+  },
+  {
+   "id": "h5",
+   "category": "现病史",
+   "label": "近期感染",
+   "fact": "三天前开始嗓子痛、低烧。",
+   "key": true
+  },
+  {
+   "id": "h6",
+   "category": "现病史",
+   "label": "呼吸",
+   "fact": "觉得喘气比平时深、快。",
+   "key": false
+  },
+  {
+   "id": "h7",
+   "category": "现病史",
+   "label": "意识",
+   "fact": "有点犯困，但脑子还清楚。",
+   "key": false
+  },
+  {
+   "id": "h8",
+   "category": "现病史",
+   "label": "腹泻",
+   "fact": "没拉肚子。",
+   "key": false
+  },
+  {
+   "id": "h9",
+   "category": "既往史",
+   "label": "既往疾病",
+   "fact": "10 岁时诊断 1 型糖尿病，没有其他病。",
+   "key": true
+  },
+  {
+   "id": "h10",
+   "category": "婚育史",
+   "label": "末次月经与妊娠可能",
+   "fact": "月经两周前刚来过，没有性生活。",
+   "key": true
+  },
+  {
+   "id": "h11",
+   "category": "用药与过敏",
+   "label": "药物过敏",
+   "fact": "没有药物过敏，除了胰岛素不吃其他药。",
+   "key": false
+  },
+  {
+   "id": "h12",
+   "category": "个人史",
+   "label": "饮酒",
+   "fact": "不喝酒。",
+   "key": false
+  },
+  {
+   "id": "h13",
+   "category": "家族史",
+   "label": "家族史",
+   "fact": "妈妈有甲状腺病。",
+   "key": false
+  }
+ ],
+ "exam": [
+  {
+   "id": "e1",
+   "label": "生命体征",
+   "aliases": [
+    "体温",
+    "心率",
+    "脉搏",
+    "呼吸频率",
+    "血压",
+    "血氧"
+   ],
+   "fact": "T 37.8℃，P 118 次/分，R 28 次/分（深大呼吸），BP 98/62 mmHg，SpO₂ 99%。",
+   "key": true
+  },
+  {
+   "id": "e2",
+   "label": "呼气气味",
+   "aliases": [
+    "气味",
+    "烂苹果味",
+    "酮味",
+    "呼气"
+   ],
+   "fact": "呼气有烂苹果味。",
+   "key": true
+  },
+  {
+   "id": "e3",
+   "label": "脱水体征",
+   "aliases": [
+    "皮肤弹性",
+    "黏膜",
+    "口唇",
+    "眼窝",
+    "脱水"
+   ],
+   "fact": "口唇干燥，皮肤弹性差，眼窝稍凹陷。",
+   "key": true
+  },
+  {
+   "id": "e4",
+   "label": "神志",
+   "aliases": [
+    "意识",
+    "GCS",
+    "精神状态"
+   ],
+   "fact": "嗜睡，可唤醒，GCS 14 分。",
+   "key": true
+  },
+  {
+   "id": "e5",
+   "label": "腹部查体",
+   "aliases": [
+    "腹部",
+    "压痛",
+    "反跳痛",
+    "肠鸣音"
+   ],
+   "fact": "腹软，全腹轻压痛，无反跳痛及肌紧张，肠鸣音减弱。",
+   "key": true
+  },
+  {
+   "id": "e6",
+   "label": "咽部",
+   "aliases": [
+    "扁桃体",
+    "咽喉",
+    "咽部检查"
+   ],
+   "fact": "咽部充血，扁桃体 I 度肿大，无脓点。",
+   "key": false
+  },
+  {
+   "id": "e7",
+   "label": "肺部听诊",
+   "aliases": [
+    "呼吸音",
+    "啰音",
+    "肺部"
+   ],
+   "fact": "双肺呼吸音清，未闻及啰音。",
+   "key": false
+  }
+ ],
+ "exam_default": "该项查体未见明显异常。",
+ "tests": [
+  {
+   "id": "t1",
+   "name": "血糖",
+   "aliases": [
+    "指尖血糖",
+    "床旁血糖",
+    "快速血糖"
+   ],
+   "result": "28.6 mmol/L。",
+   "category": "必要",
+   "reason": ""
+  },
+  {
+   "id": "t2",
+   "name": "血酮",
+   "aliases": [
+    "β-羟丁酸",
+    "酮体",
+    "尿酮",
+    "血酮体"
+   ],
+   "result": "血 β-羟丁酸 5.8 mmol/L；尿酮 +++。",
+   "category": "必要",
+   "reason": ""
+  },
+  {
+   "id": "t3",
+   "name": "动脉血气",
+   "aliases": [
+    "血气",
+    "ABG",
+    "静脉血气"
+   ],
+   "result": "pH 7.12，HCO₃⁻ 8 mmol/L，PaCO₂ 22 mmHg。",
+   "category": "必要",
+   "reason": ""
+  },
+  {
+   "id": "t4",
+   "name": "电解质",
+   "aliases": [
+    "血钾",
+    "阴离子间隙",
+    "血钠",
+    "血氯"
+   ],
+   "result": "Na⁺ 131 mmol/L，K⁺ 5.4 mmol/L，Cl⁻ 98 mmol/L；阴离子间隙 25 mmol/L。",
+   "category": "必要",
+   "reason": ""
+  },
+  {
+   "id": "t5",
+   "name": "肾功能",
+   "aliases": [
+    "肌酐",
+    "尿素氮",
+    "BUN"
+   ],
+   "result": "BUN 9.6 mmol/L，Cr 118 μmol/L。",
+   "category": "合理",
+   "reason": ""
+  },
+  {
+   "id": "t6",
+   "name": "血常规",
+   "aliases": [
+    "CBC",
+    "血象"
+   ],
+   "result": "WBC 15.1×10⁹/L，中性粒细胞 82%。",
+   "category": "合理",
+   "reason": ""
+  },
+  {
+   "id": "t7",
+   "name": "妊娠试验",
+   "aliases": [
+    "尿妊娠",
+    "hCG",
+    "尿hCG",
+    "血hCG"
+   ],
+   "result": "阴性。",
+   "category": "合理",
+   "reason": ""
+  },
+  {
+   "id": "t8",
+   "name": "心电图",
+   "aliases": [
+    "ECG",
+    "EKG"
+   ],
+   "result": "窦性心动过速，T 波无高尖。",
+   "category": "合理",
+   "reason": ""
+  },
+  {
+   "id": "t9",
+   "name": "淀粉酶与脂肪酶",
+   "aliases": [
+    "淀粉酶",
+    "脂肪酶"
+   ],
+   "result": "淀粉酶 110 U/L（轻度升高），脂肪酶正常。",
+   "category": "合理",
+   "reason": ""
+  },
+  {
+   "id": "t10",
+   "name": "腹部CT",
+   "aliases": [
+    "腹部增强CT",
+    "腹部计算机断层"
+   ],
+   "result": "（本病例不提供结果。）",
+   "category": "不必要",
+   "reason": "无腹膜炎体征时腹痛多随 DKA 纠正而缓解"
+  },
+  {
+   "id": "t11",
+   "name": "口服葡萄糖耐量试验",
+   "aliases": [
+    "OGTT",
+    "糖耐量试验"
+   ],
+   "result": "（未执行：高血糖危象时禁忌。）",
+   "category": "有害",
+   "reason": "加重高血糖"
+  }
+ ],
+ "diagnosis": {
+  "name": "糖尿病酮症酸中毒",
+  "synonyms": [
+   "DKA",
+   "酮症酸中毒",
+   "糖尿病酮症"
+  ]
+ },
+ "differentials": [
+  {
+   "name": "高渗高血糖状态",
+   "synonyms": [
+    "高渗",
+    "HHS",
+    "高渗性昏迷"
+   ]
+  },
+  {
+   "name": "急性胰腺炎",
+   "synonyms": [
+    "胰腺炎"
+   ]
+  },
+  {
+   "name": "急性胃肠炎",
+   "synonyms": [
+    "胃肠炎"
+   ]
+  },
+  {
+   "name": "乳酸酸中毒",
+   "synonyms": [
+    "乳酸"
+   ]
+  }
+ ],
+ "management": [
+  {
+   "id": "m1",
+   "point": "积极补液：首小时 0.9% 氯化钠扩容",
+   "keywords": [
+    "补液",
+    "生理盐水",
+    "氯化钠",
+    "扩容"
+   ],
+   "key": true
+  },
+  {
+   "id": "m2",
+   "point": "小剂量胰岛素持续静脉输注",
+   "keywords": [
+    "胰岛素"
+   ],
+   "key": true
+  },
+  {
+   "id": "m3",
+   "point": "监测并补钾（血钾 <5.2 mmol/L 且有尿时开始补钾）",
+   "keywords": [
+    "补钾",
+    "血钾",
+    "钾"
+   ],
+   "key": true
+  },
+  {
+   "id": "m4",
+   "point": "血糖降至约 13.9 mmol/L 时加用含糖液",
+   "keywords": [
+    "葡萄糖",
+    "含糖",
+    "13.9"
+   ],
+   "key": false
+  },
+  {
+   "id": "m5",
+   "point": "每 1–2 小时测血糖，定期复查电解质和血气",
+   "keywords": [
+    "监测",
+    "每小时",
+    "复查"
+   ],
+   "key": true
+  },
+  {
+   "id": "m6",
+   "point": "处理诱因并宣教：生病时不能自行停用胰岛素",
+   "keywords": [
+    "诱因",
+    "宣教",
+    "不能停",
+    "病假"
+   ],
+   "key": false
+  }
+ ]
+}
