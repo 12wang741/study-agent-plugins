@@ -1,0 +1,25 @@
+{
+  "name": "case_sim",
+  "title": "病例模拟",
+  "version": "0.1.0",
+  "description": "OSCE / 标准化病人练习：接诊 → 问病史 → 体格检查 → 开检查 → 诊断与鉴别 → 处理 → 评分复盘。模型扮演病人，只能说出病例里已被问到的事实（程序台账把关），评分由程序按评分表计算。",
+  "entry": {
+    "commands": ["病例模拟", "病历模拟", "模拟病人", "OSCE"],
+    "resume_command": "继续病例模拟"
+  },
+  "flow": {
+    "system_prompt": "prompts/system.md",
+    "start_phase": "intake",
+    "max_output_tokens": 1200,
+    "budget": {"max_turns": 80, "max_tokens": 600000, "fallback_phase": "debrief"},
+    "phases": [
+      {"id": "intake", "title": "接诊", "prompt": "prompts/intake.md", "next": ["history"], "effort": "low"},
+      {"id": "history", "title": "问病史", "prompt": "prompts/history.md", "next": ["exam", "tests", "diagnosis"], "effort": "low"},
+      {"id": "exam", "title": "体格检查", "prompt": "prompts/exam.md", "next": ["history", "tests", "diagnosis"], "effort": "low"},
+      {"id": "tests", "title": "开检查", "prompt": "prompts/tests.md", "next": ["history", "exam", "diagnosis"], "effort": "low"},
+      {"id": "diagnosis", "title": "诊断与鉴别", "prompt": "prompts/diagnosis.md", "next": ["management"], "effort": "low"},
+      {"id": "management", "title": "处理", "prompt": "prompts/management.md", "next": ["debrief"], "effort": "low"},
+      {"id": "debrief", "title": "评分复盘", "prompt": "prompts/debrief.md", "next": ["done"], "effort": "medium"}
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 {
   "name": "@local/study-agent-plugins-dsh",
   "version": "0.1.0",
-  "description": "「深度学习」「深度研究」流程插件：通过 MCP stdio 接入 DSH。",
+  "description": "医学学习插件（深度学习、深度研究、病例模拟、机制链、间隔复习）：通过 MCP stdio 接入 DSH。",
   "private": true,
   "type": "module",
   "icon": "./icon.svg",

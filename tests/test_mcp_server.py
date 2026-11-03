@@ -31,9 +31,11 @@ def test_tool_list_by_mode(host_app, server_app):
     host, server = names(host_app), names(server_app)
     assert HOST_ONLY <= host and not (HOST_ONLY & server)
     assert {"deep_learning_start", "deep_learning_reply", "deep_learning_advance", "deep_learning_status",
-            "deep_learning_exit", "cards_due", "cards_export", "deep_research_start", "deep_research_status",
-            "deep_research_report"} <= server
-    assert len(host) == 17
+            "deep_learning_exit", "cards_export", "deep_research_start", "deep_research_status",
+            "deep_research_report", "case_sim_start", "case_sim_reveal", "case_sim_cases", "mechanism_chain_start",
+            "mechanism_render", "srs_due", "srs_review", "srs_stats", "srs_import", "srs_optimize"} <= server
+    assert "cards_due" in server  # srs_due 的已弃用别名
+    assert len(server) == 31 and len(host) == 35
     assert all(TOOL_NAME.fullmatch(name) and len(name) <= 64 for name in host)
 
 
@@ -68,9 +70,9 @@ def test_unexpected_exception_is_reported_not_raised(host_app, capsys):
     def boom(app, args):
         raise RuntimeError("kaput")
 
-    description, schema, _ = server.tools["cards_due"]
-    server.tools["cards_due"] = (description, schema, boom)
-    err, text = call(server, "cards_due", {})
+    description, schema, _ = server.tools["srs_due"]
+    server.tools["srs_due"] = (description, schema, boom)
+    err, text = call(server, "srs_due", {})
     assert err and "RuntimeError" in text and "kaput" in capsys.readouterr().err
 
 
@@ -97,13 +99,26 @@ def test_real_stdio_with_mcp_sdk(tmp_path):
                 await session.initialize()
                 listed = await session.list_tools()
                 started = await session.call_tool("deep_learning_start", {"request": "酸碱平衡"})
-                due = await session.call_tool("cards_due", {})
+                due = await session.call_tool("srs_due", {})
                 return listed, started, due
 
     listed, started, due = asyncio.run(run())
-    assert len(listed.tools) == 17 and mcp is not None
+    assert len(listed.tools) == 35 and mcp is not None
     def is_error(result) -> bool:  # SDK 1.x 用 isError，新版用 is_error
         return bool(getattr(result, "is_error", None) or getattr(result, "isError", None))
 
     assert not is_error(started) and json.loads(started.content[0].text)["phase"] == "scope"
     assert not is_error(due)
+
+
+def test_cards_due_is_deprecated_alias_of_srs_due(host_app):
+    server = Server(host_app)
+    alias, current = server.tools["cards_due"], server.tools["srs_due"]
+    assert alias[1] == current[1] and alias[2] is current[2]  # 同一个 schema、同一个处理函数
+    assert "已弃用" in alias[0] and "srs_due" in alias[0]
+    host_app.sink.add_cards("别名测试", [{"kind": "basic", "front": "Q1", "back": "A1"},
+                                     {"kind": "basic", "front": "Q2", "back": "A2"}], "test:alias")
+    err, first = call(server, "srs_due", {})
+    assert not err and first["newly_enrolled"] == 2  # 先纳入排期，后面两边看到的状态相同
+    for args in ({}, {"limit": 1}, {"topic": "别名测试"}):
+        assert call(server, "cards_due", args) == call(server, "srs_due", args)

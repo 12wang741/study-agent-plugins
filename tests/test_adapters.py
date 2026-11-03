@@ -69,7 +69,7 @@ def test_claude_plugin() -> None:
     assert {name[len(prefix):] for name in tools} == {"mesh_lookup", "pubmed_search", "deep_research_submit_findings"}
 
 
-@pytest.mark.parametrize("name", ["deep-learning", "deep-research"])
+@pytest.mark.parametrize("name", ["deep-learning", "deep-research", "case-sim", "mechanism-chain", "spaced-review"])
 def test_skill_frontmatter(name: str) -> None:
     text = (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
     front = yaml.safe_load(text.split("---")[1])
@@ -93,5 +93,6 @@ def test_codex_config() -> None:
 
 def test_codex_agents_mentions_tools() -> None:
     text = (ROOT / "adapters" / "codex" / "AGENTS.md").read_text(encoding="utf-8")
-    for tool in ("deep_learning_start", "deep_research_start"):
+    for tool in ("deep_learning_start", "deep_research_start", "case_sim_start", "case_sim_reveal",
+                 "mechanism_chain_start", "mechanism_render", "srs_due", "srs_review"):
         assert tool in text

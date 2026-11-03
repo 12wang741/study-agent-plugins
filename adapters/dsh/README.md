@@ -20,7 +20,8 @@ study-agent-plugins install-skills
 dsh --dump-config | grep -A12 study-agent-plugins-mcp
 ```
 
-工具名：`mcp__study_agent__deep_learning_start` 等。
+工具名：`mcp__study_agent__deep_learning_start`、`mcp__study_agent__case_sim_reveal`、`mcp__study_agent__srs_due` 等
+（完整列表见根目录 README「MCP 工具」）。旧名 `cards_due` 仍可用，是 `srs_due` 的已弃用别名。技能：`deep-learning`、`deep-research`、`case-sim`、`mechanism-chain`、`spaced-review`。
 
 ## 环境变量
 
@@ -29,7 +30,7 @@ DSH 会清掉子进程环境里形如密钥的变量，所以 `cordis.patch.yml`
 
 | 变量 | 作用 |
 |---|---|
-| `SAP_DATA_DIR` | 数据目录（卡片、错题、报告）。默认 `~/.study-agent-plugins` |
+| `SAP_DATA_DIR` | 数据目录（卡片、复习排期、错题、报告、自定义病例 `cases/`、待导入文件 `imports/`）。默认 `~/.study-agent-plugins` |
 | `SAP_RESEARCH_MODE` | `auto` / `server` / `host`；默认 auto |
 | `SAP_LLM_BASE_URL` / `SAP_LLM_MODEL` / `SAP_LLM_API_KEY` | server 模式用的 OpenAI 兼容接口 |
 | `NCBI_API_KEY` / `NCBI_EMAIL` | PubMed E-utilities（可选，提高限速） |

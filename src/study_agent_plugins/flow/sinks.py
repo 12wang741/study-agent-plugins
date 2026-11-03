@@ -2,12 +2,16 @@
 
 布局（``<root>`` 默认 ``~/.study-agent-plugins``）::
 
-    cards.json            学习卡片（按正面去重），可导出 Markdown / Anki CSV / .apkg
+    cards.json            卡片目录（所有插件和导入共用，按主题 + 正面去重），可导出 Markdown / Anki CSV / .apkg
     wrong_book.jsonl      错题本
     mastery.json          知识点掌握度
     memory.md             薄弱点记忆
     daily/YYYY-MM-DD.md   今日笔记
-    reports/*.md          深度研究报告
+    reports/*.md          深度研究报告、机制链图
+    exports/              导出文件
+
+数据目录里其他插件自己的子目录：``sessions/``（流程状态）、``research_runs/``、``srs/``（FSRS 排期与复习记录）、
+``cases/``（自定义病例）、``imports/``（待导入的卡片文件）。
 """
 
 from __future__ import annotations
@@ -65,10 +69,6 @@ class FileSink:
                 created.append(row)
             write_json_atomic(self._cards_path(), [*existing, *created])
         return {"created": len(created), "skipped": skipped, "next_review_at": next_day if created else ""}
-
-    def due_cards(self, today: date | None = None) -> list[dict[str, Any]]:
-        day = (today or date.today()).isoformat()
-        return [row for row in self.load_cards() if row["next_review_at"] <= day]
 
     def export_cards(self, fmt: str, out: Path) -> int:
         """导出全部卡片。``fmt``：``md`` / ``csv``（Anki 可导入：正面,背面,标签）/ ``apkg``（需要 genanki）。"""

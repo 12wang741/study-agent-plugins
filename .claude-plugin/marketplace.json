@@ -5,7 +5,7 @@
     {
       "name": "study-agent-plugins",
       "source": "./",
-      "description": "「深度学习」「深度研究」流程插件（MCP + 技能 + PubMed 子研究员 agent）。"
+      "description": "医学学习插件：深度学习、深度研究、病例模拟（OSCE）、病理生理机制链、FSRS 间隔复习（MCP + 技能 + PubMed 子研究员 agent）。"
     }
   ]
 }

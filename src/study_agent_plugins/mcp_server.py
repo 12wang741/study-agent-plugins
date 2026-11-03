@@ -5,8 +5,12 @@
 
 工具（名字符合 ``^[a-zA-Z0-9_-]{1,64}$``，DSH 里显示为 ``mcp__study_agent__<工具名>``）：
 
-- 深度学习：deep_learning_start / reply / advance / status / exit，cards_due，cards_export
+- 深度学习：deep_learning_start / reply / advance / status / exit
 - 深度研究：deep_research_start / reply / advance / status / report / exit
+- 病例模拟：case_sim_start / reply / advance / status / exit，case_sim_reveal（披露台账），case_sim_cases
+- 机制链：mechanism_chain_start / reply / advance / status / exit，mechanism_render
+- 间隔复习（FSRS）：srs_due / srs_review / srs_stats / srs_import / srs_optimize，cards_export（md / csv / apkg / ics）；
+  cards_due 是 srs_due 的已弃用别名（参数和返回完全相同），留给按旧名配置的宿主
 - host 模式额外提供：pubmed_search，mesh_lookup，deep_research_submit_findings，deep_research_write
 """
 
@@ -16,13 +20,14 @@ import json
 import re
 import sys
 import traceback
-from datetime import date
 from typing import Any, Callable, TextIO
 
 from study_agent_plugins import __version__
 from study_agent_plugins.deep_research.engine import MAX_RESULTS, HostRunner
 from study_agent_plugins.errors import PluginError
+from study_agent_plugins.mechanism_chain.handler import render_tool
 from study_agent_plugins.registry import App
+from study_agent_plugins.srs.service import MAX_DUE, read_import
 
 PROTOCOL_VERSIONS = ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25")
 DEFAULT_PROTOCOL = "2025-06-18"
@@ -82,24 +87,69 @@ def _flow_tools(plugin: str, label: str, poll: bool) -> list[tuple[str, str, dic
     ]
 
 
-def _cards_due(app: App, args: dict[str, Any]) -> Any:
-    day = _str(args, "date", optional=True)
-    try:
-        today = date.fromisoformat(day) if day else date.today()
-    except ValueError as exc:
-        raise PluginError("date 需要是 YYYY-MM-DD。") from exc
-    cards = app.sink.due_cards(today)
-    return {"ok": True, "count": len(cards), "cards": cards}
+def _filename(args: dict[str, Any], default: str) -> str:
+    name = _str(args, "filename", optional=True) or default
+    if not EXPORT_NAME.fullmatch(name) or name.startswith("."):
+        raise PluginError("filename 只能包含字母、数字、点、下划线和连字符。")
+    return name
 
 
 def _cards_export(app: App, args: dict[str, Any]) -> Any:
     fmt = _str(args, "format") or ""
-    name = _str(args, "filename", optional=True) or f"cards.{fmt}"
-    if not EXPORT_NAME.fullmatch(name):
-        raise PluginError("filename 只能包含字母、数字、点、下划线和连字符。")
-    out = app.settings.data_dir / "exports" / name
+    out = app.settings.data_dir / "exports" / _filename(args, f"cards.{fmt}")
+    if fmt == "ics":
+        events = app.srs.export_ics(out, args.get("days", 30))
+        return {"ok": True, "events": events, "path": str(out),
+                "display": f"已导出未来的复习日程（{events} 天有到期卡片）：{out}"}
     count = app.sink.export_cards(fmt, out)
     return {"ok": True, "count": count, "path": str(out), "display": f"已导出 {count} 张卡片：{out}"}
+
+
+def _case_reveal(app: App, args: dict[str, Any]) -> Any:
+    session = _str(args, "session_id") or ""
+    return app.engine.act(session, "case_sim", "reveal", {key: value for key, value in args.items() if key != "session_id"})
+
+
+def _case_list(app: App, args: dict[str, Any]) -> Any:
+    cases = app.cases.list()
+    return {"ok": True, "cases": cases, "display": "\n".join(
+        f"- {row['id']}：{row['title']}（{row['setting']}，主诉：{row['chief_complaint']}）" for row in cases) or "病例库为空。"}
+
+
+def _mechanism_render(app: App, args: dict[str, Any]) -> Any:
+    return render_tool(args.get("graph"))
+
+
+def _srs_due(app: App, args: dict[str, Any]) -> Any:
+    return app.srs.due(args.get("limit", 20), _str(args, "topic", optional=True))
+
+
+def _srs_review(app: App, args: dict[str, Any]) -> Any:
+    return app.srs.review(_str(args, "card_id") or "", args.get("rating"), args.get("duration_ms"))
+
+
+def _srs_stats(app: App, args: dict[str, Any]) -> Any:
+    return app.srs.stats(args.get("days", 14))
+
+
+def _srs_import(app: App, args: dict[str, Any]) -> Any:
+    fmt = _str(args, "format") or ""
+    content = _str(args, "content", optional=True)
+    name = args.get("filename")
+    if (content is None) == (name is None):
+        raise PluginError("content 和 filename 二选一：content 直接给文本，filename 是数据目录 imports/ 下的文件名。")
+    path = None
+    if name is not None:
+        path = app.settings.data_dir / "imports" / _filename(args, "")
+        if not path.is_file():
+            raise PluginError(f"没有文件 {path}。把要导入的文件放到 {path.parent}/ 下再试。")
+    topic = (_str(args, "topic", optional=True) or "导入").strip()[:60] or "导入"
+    rows = read_import(fmt, text=content, path=path, default_topic=topic)
+    return app.srs.import_cards(rows, f"import:{fmt}")
+
+
+def _srs_optimize(app: App, args: dict[str, Any]) -> Any:
+    return app.srs.optimize()
 
 
 def _report(app: App, args: dict[str, Any]) -> Any:
@@ -137,6 +187,7 @@ def _write(app: App, args: dict[str, Any]) -> Any:
 
 
 _RUN = {"type": "string", "pattern": "^run-[0-9a-f]{16}$"}
+_DUE_SCHEMA = _schema({"limit": {"type": "integer", "minimum": 1, "maximum": MAX_DUE}, "topic": {"type": "string"}}, [])
 _FINDING = _schema({
     "claim": {"type": "string", "maxLength": 300}, "sids": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 5},
     "quote": {"type": "string", "maxLength": 600, "description": "摘要里逐字复制的英文原句"},
@@ -146,13 +197,41 @@ _FINDING = _schema({
 def tool_table(app: App) -> list[tuple[str, str, dict[str, Any], Handler]]:
     tools = [
         *_flow_tools("deep_learning", "深度学习", poll=False),
-        ("cards_due", "列出到期需要复习的学习卡片（默认今天）。",
-         _schema({"date": {"type": "string", "description": "YYYY-MM-DD"}}, []), _cards_due),
-        ("cards_export", "把全部学习卡片导出到数据目录 exports/ 下：md（Markdown）、csv（Anki 可导入）、apkg（需要安装 genanki）。",
-         _schema({"format": {"type": "string", "enum": ["md", "csv", "apkg"]}, "filename": {"type": "string"}}, ["format"]),
-         _cards_export),
         *_flow_tools("deep_research", "深度研究", poll=True),
         ("deep_research_report", "读取已发布的研究报告全文（Markdown）。", _schema({"run_id": _RUN}, ["run_id"]), _report),
+        *_flow_tools("case_sim", "病例模拟", poll=False),
+        ("case_sim_reveal", "（病例模拟）学生问到一项病史 / 查体 / 检查时先调用它，程序从病例里取出事实并记入披露台账；"
+         "没取到的事实不许说。quote 是学生最新一句话里的原文片段。",
+         _schema({"session_id": _SESSION, "kind": {"type": "string", "enum": ["history", "exam", "test"]},
+                  "quote": {"type": "string", "minLength": 2, "maxLength": 200},
+                  "ids": {"type": "array", "items": {"type": "string"}, "maxItems": 5, "description": "history：state 里列出的病史条目 id；对不上传空数组"},
+                  "names": {"type": "array", "items": {"type": "string", "maxLength": 40}, "minItems": 1, "maxItems": 5,
+                            "description": "exam / test：学生说的查体项目或检查名称"}},
+                 ["session_id", "kind", "quote"]), _case_reveal),
+        ("case_sim_cases", "列出病例库（内置教学病例 + 数据目录 cases/ 下的病例），只含标题、场景和主诉，不含答案。",
+         _schema({}, []), _case_list),
+        *_flow_tools("mechanism_chain", "机制链", poll=False),
+        ("mechanism_render", "不开流程，直接校验并渲染一张机制链图（Mermaid + JSON）。图不合格时返回全部问题。",
+         _schema({"graph": {"type": "object", "description": "{topic, nodes:[{id,label,type,note}], edges:[{from,to,type}]}"}},
+                 ["graph"]), _mechanism_render),
+        ("srs_due", "（间隔复习）列出现在到期的卡片（FSRS 排期，最早到期在前）。所有插件写入的卡片会自动纳入。",
+         _DUE_SCHEMA, _srs_due),
+        ("cards_due", "（已弃用，请改用 srs_due）srs_due 的别名，参数和返回完全相同。", _DUE_SCHEMA, _srs_due),
+        ("srs_review", "（间隔复习）记录一张卡片的复习结果：rating 1 重来 / 2 困难 / 3 良好 / 4 简单，返回下次复习时间。",
+         _schema({"card_id": {"type": "string"}, "rating": {"type": "integer", "enum": [1, 2, 3, 4]},
+                  "duration_ms": {"type": "integer", "minimum": 0}}, ["card_id", "rating"]), _srs_review),
+        ("srs_stats", "（间隔复习）统计：各状态张数、近 30 天真实记忆保持率、平均可提取率、未来每天到期张数。",
+         _schema({"days": {"type": "integer", "minimum": 1, "maximum": 90}}, []), _srs_stats),
+        ("srs_import", "（间隔复习）导入卡片：format md / csv / apkg；content 直接给文本（md、csv），或 filename 指定数据目录 imports/ 下的文件。",
+         _schema({"format": {"type": "string", "enum": ["md", "csv", "apkg"]}, "content": {"type": "string", "maxLength": 500000},
+                  "filename": {"type": "string"}, "topic": {"type": "string", "maxLength": 60}}, ["format"]), _srs_import),
+        ("srs_optimize", "（间隔复习）用已有复习记录优化 FSRS 参数（至少 50 条；需要可选依赖 optimizer，会装 torch）。",
+         _schema({}, []), _srs_optimize),
+        ("cards_export", "把学习卡片导出到数据目录 exports/ 下：md（Markdown）、csv（Anki 可导入）、apkg（需要安装 genanki）、"
+         "ics（未来每天到期张数的日历事件）。",
+         _schema({"format": {"type": "string", "enum": ["md", "csv", "apkg", "ics"]}, "filename": {"type": "string"},
+                  "days": {"type": "integer", "minimum": 1, "maximum": 90, "description": "ics 覆盖的天数"}}, ["format"]),
+         _cards_export),
     ]
     if isinstance(app.research, HostRunner):
         tools += [
@@ -196,8 +275,9 @@ class Server:
                 "protocolVersion": asked if asked in PROTOCOL_VERSIONS else DEFAULT_PROTOCOL,
                 "capabilities": {"tools": {"listChanged": False}},
                 "serverInfo": {"name": "study-agent-plugins", "version": __version__},
-                "instructions": "「深度学习」「深度研究」流程插件。用户说「深度学习 <主题>」或「深度研究 <问题>」时调用对应 *_start 工具，"
-                                "之后按返回的 instructions 进行，用户每句话交给 *_reply，display 原样展示。",
+                "instructions": "医学学习流程插件：深度学习、深度研究、病例模拟、机制链，以及 FSRS 间隔复习。"
+                                "用户说「深度学习 <主题>」「深度研究 <问题>」「病例模拟」「机制链 <疾病>」时调用对应 *_start 工具，"
+                                "之后按返回的 instructions 进行，用户每句话交给 *_reply，display 原样展示；复习卡片用 srs_due / srs_review。",
             }
         elif method == "ping":
             result = {}

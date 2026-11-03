@@ -20,7 +20,14 @@ class Sink(Protocol):
     """
 
     def add_cards(self, topic: str, cards: list[dict[str, str]], origin: str) -> dict[str, Any]:
-        """返回 ``{"created": int, "skipped": int, "next_review_at": "YYYY-MM-DD" | ""}``。"""
+        """``cards`` 的元素符合 :class:`~study_agent_plugins.cards.CardIn`。按（主题, 正面）去重。
+
+        返回 ``{"created": int, "skipped": int, "next_review_at": "YYYY-MM-DD" | ""}``（首次复习日）。
+        """
+        ...
+
+    def load_cards(self) -> list[dict[str, Any]]:
+        """卡片目录，元素符合 :class:`~study_agent_plugins.cards.CatalogCard`（间隔复习从这里取卡片）。"""
         ...
 
     def record_wrong(self, topic: str, items: list[dict[str, Any]], origin: str) -> str: ...
@@ -63,3 +70,17 @@ class ResearchRunner(Protocol):
     def cancel(self, run_id: str) -> None: ...
 
     def result(self, run_id: str) -> dict[str, Any] | None: ...
+
+
+class CaseLibrary(Protocol):
+    """病例模拟的病例来源。默认实现：:class:`case_sim.cases.CaseLibrary`（内置教学示例 + ``<数据目录>/cases/*.json``）。"""
+
+    def list(self) -> list[dict[str, Any]]:
+        """只含 ``id``、``title``、``setting``、``chief_complaint``、``tags``、``teaching_example``，不含隐藏信息。"""
+        ...
+
+    def get(self, case_id: str) -> dict[str, Any] | None: ...
+
+    def match(self, text: str) -> dict[str, Any] | None:
+        """按 id、标题或标签匹配一个病例；匹配不到返回 None。"""
+        ...

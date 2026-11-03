@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "study-agent-plugins"
 version = "0.1.0"
-description = "与宿主无关的「深度学习」「深度研究」流程插件：MCP 服务 + DSH / Claude Code / Codex 适配"
+description = "与宿主无关的医学学习插件（深度学习、深度研究、病例模拟、病理生理机制链、FSRS 间隔复习）：MCP 服务 + DSH / Claude Code / Codex 适配"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -13,10 +13,12 @@ authors = [{ name = "12wang741" }]
 dependencies = [
   "pydantic>=2.5",
   "requests>=2.31",
+  "fsrs==6.3.2",
 ]
 
 [project.optional-dependencies]
 anki = ["genanki>=0.13"]
+optimizer = ["fsrs[optimizer]==6.3.2"]
 test = ["pytest>=8", "pyyaml>=6", "mcp>=1.9"]
 
 [project.scripts]
@@ -26,7 +28,7 @@ study-agent-plugins = "study_agent_plugins.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-study_agent_plugins = ["*/flow.json", "*/prompts/*.md", "skills/*/SKILL.md", "skills/*/*/*.md"]
+study_agent_plugins = ["*/flow.json", "*/prompts/*.md", "case_sim/cases/*.json", "skills/*/SKILL.md", "skills/*/*/*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

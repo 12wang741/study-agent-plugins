@@ -1,9 +1,9 @@
 {
   "name": "study-agent-plugins",
   "version": "0.1.0",
-  "description": "「深度学习」苏格拉底式学习流程与「深度研究」PubMed 文献研究流程（程序控制状态、判分、证据分级与引用核验）。",
+  "description": "医学学习插件：深度学习、深度研究（PubMed）、病例模拟（OSCE，披露台账 + 程序评分）、病理生理机制链（因果图校验与小测）、FSRS 间隔复习（程序控制状态、判分、证据分级与引用核验）。",
   "author": {"name": "12wang741"},
   "repository": "https://github.com/12wang741/study-agent-plugins",
   "license": "MIT",
-  "keywords": ["medical-education", "pubmed", "flashcards", "mcp"]
+  "keywords": ["medical-education", "pubmed", "flashcards", "mcp", "osce", "pathophysiology", "fsrs", "spaced-repetition"]
 }

@@ -2,7 +2,7 @@
 
 - ``mcp``                    启动 MCP stdio 服务（DSH / Claude Code / Codex 都用它）
 - ``install-skills``         把 SKILL.md 复制到 ``~/.agents/skills``（DSH 与 Codex 共用）或 ``--target`` 指定目录
-- ``export-cards``           导出学习卡片（md / csv / apkg）
+- ``export-cards``           导出学习卡片（md / csv / apkg），或把间隔复习排期导出为日历（ics）
 - ``validate``               检查插件清单、提示词和工具名
 """
 
@@ -47,12 +47,15 @@ def cmd_install_skills(args: argparse.Namespace) -> int:
 
 
 def cmd_export_cards(args: argparse.Namespace) -> int:
-    from study_agent_plugins.flow.sinks import FileSink
+    from study_agent_plugins.registry import build_app
 
     settings = load_settings()
+    app = build_app(settings)
     out = Path(args.out).expanduser() if args.out else settings.data_dir / "exports" / f"cards.{args.format}"
-    count = FileSink(settings.data_dir).export_cards(args.format, out)
-    print(f"已导出 {count} 张卡片：{out}")
+    if args.format == "ics":
+        print(f"已导出 {app.srs.export_ics(out, args.days)} 个复习日（日历事件）：{out}")
+    else:
+        print(f"已导出 {app.sink.export_cards(args.format, out)} 张卡片：{out}")
     return 0
 
 
@@ -72,7 +75,7 @@ def cmd_validate(_args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="study-agent-plugins", description="深度学习 / 深度研究 流程插件")
+    parser = argparse.ArgumentParser(prog="study-agent-plugins", description="深度学习 / 深度研究 / 病例模拟 / 机制链 / 间隔复习 学习插件")
     parser.add_argument("--version", action="version", version=__version__)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("mcp", help="启动 MCP stdio 服务").set_defaults(func=cmd_mcp)
@@ -81,7 +84,8 @@ def main(argv: list[str] | None = None) -> int:
     install.add_argument("--force", action="store_true")
     install.set_defaults(func=cmd_install_skills)
     export = sub.add_parser("export-cards", help="导出学习卡片")
-    export.add_argument("--format", choices=["md", "csv", "apkg"], default="csv")
+    export.add_argument("--format", choices=["md", "csv", "apkg", "ics"], default="csv")
+    export.add_argument("--days", type=int, default=30, help="ics：导出未来几天的排期")
     export.add_argument("--out")
     export.set_defaults(func=cmd_export_cards)
     sub.add_parser("validate", help="检查插件清单和工具").set_defaults(func=cmd_validate)
