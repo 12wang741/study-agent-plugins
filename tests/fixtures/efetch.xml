@@ -1,0 +1,28 @@
+<?xml version="1.0" ?>
+<PubmedArticleSet>
+<PubmedArticle>
+  <MedlineCitation Status="MEDLINE">
+    <PMID Version="1">11111111</PMID>
+    <Article PubModel="Print">
+      <Journal><Title>The Lancet</Title><JournalIssue><PubDate><Year>2021</Year></PubDate></JournalIssue></Journal>
+      <ArticleTitle>SGLT2 inhibitors in heart failure: a meta-analysis.</ArticleTitle>
+      <Abstract><AbstractText>SGLT2 inhibitors reduced the risk of hospitalisation for heart failure by 30% compared with placebo.</AbstractText></Abstract>
+      <AuthorList><Author><LastName>Zhang</LastName><Initials>W</Initials></Author></AuthorList>
+      <PublicationTypeList><PublicationType UI="D017418">Meta-Analysis</PublicationType></PublicationTypeList>
+      <ELocationID EIdType="doi" ValidYN="Y">10.1000/test.1</ELocationID>
+    </Article>
+    <MeshHeadingList><MeshHeading><DescriptorName UI="D006333">Heart Failure</DescriptorName></MeshHeading></MeshHeadingList>
+  </MedlineCitation>
+</PubmedArticle>
+<PubmedArticle>
+  <MedlineCitation Status="MEDLINE">
+    <PMID Version="1">22222222</PMID>
+    <Article PubModel="Print">
+      <Journal><Title>BMJ</Title><JournalIssue><PubDate><Year>2019</Year></PubDate></JournalIssue></Journal>
+      <ArticleTitle>A retracted trial.</ArticleTitle>
+      <Abstract><AbstractText>Fabricated results.</AbstractText></Abstract>
+      <PublicationTypeList><PublicationType>Retracted Publication</PublicationType><PublicationType>Randomized Controlled Trial</PublicationType></PublicationTypeList>
+    </Article>
+  </MedlineCitation>
+</PubmedArticle>
+</PubmedArticleSet>

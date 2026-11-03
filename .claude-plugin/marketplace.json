@@ -1,0 +1,11 @@
+{
+  "name": "study-agent-plugins",
+  "owner": {"name": "12wang741"},
+  "plugins": [
+    {
+      "name": "study-agent-plugins",
+      "source": "./",
+      "description": "「深度学习」「深度研究」流程插件（MCP + 技能 + PubMed 子研究员 agent）。"
+    }
+  ]
+}

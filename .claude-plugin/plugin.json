@@ -1,0 +1,9 @@
+{
+  "name": "study-agent-plugins",
+  "version": "0.1.0",
+  "description": "「深度学习」苏格拉底式学习流程与「深度研究」PubMed 文献研究流程（程序控制状态、判分、证据分级与引用核验）。",
+  "author": {"name": "12wang741"},
+  "repository": "https://github.com/12wang741/study-agent-plugins",
+  "license": "MIT",
+  "keywords": ["medical-education", "pubmed", "flashcards", "mcp"]
+}

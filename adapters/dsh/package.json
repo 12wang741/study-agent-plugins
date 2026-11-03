@@ -1,0 +1,21 @@
+{
+  "name": "@local/study-agent-plugins-dsh",
+  "version": "0.1.0",
+  "description": "「深度学习」「深度研究」流程插件：通过 MCP stdio 接入 DSH。",
+  "private": true,
+  "type": "module",
+  "icon": "./icon.svg",
+  "exports": {
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": ["cordis.patch.yml", "locale/*.json", "icon.svg"],
+  "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

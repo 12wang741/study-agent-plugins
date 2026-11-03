@@ -1,0 +1,21 @@
+{
+  "name": "deep_research",
+  "title": "深度研究",
+  "version": "0.1.0",
+  "description": "围绕一个临床或医学问题做文献研究：澄清问题 → 可编辑的研究计划（回复「开始」才执行）→ 按子问题检索 PubMed、程序判定证据等级、核验引用 → 中文报告（证据表、局限与未核实、参考文献）。只检索 PubMed。",
+  "entry": {
+    "commands": ["深度研究", "文献研究"],
+    "resume_command": "继续深度研究"
+  },
+  "flow": {
+    "system_prompt": "prompts/system.md",
+    "start_phase": "clarify",
+    "max_output_tokens": 1500,
+    "budget": {"max_turns": 60, "max_tokens": 200000, "fallback_phase": "plan"},
+    "phases": [
+      {"id": "clarify", "title": "澄清问题", "prompt": "prompts/clarify.md", "next": ["plan"], "effort": "low"},
+      {"id": "plan", "title": "研究计划", "prompt": "prompts/plan.md", "next": ["run"], "effort": "medium"},
+      {"id": "run", "title": "检索与撰写", "prompt": "prompts/run.md", "next": ["plan", "done"]}
+    ]
+  }
+}

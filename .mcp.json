@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "study-agent": {
+      "command": "uv",
+      "args": ["run", "--quiet", "--directory", "${CLAUDE_PLUGIN_ROOT}", "study-agent-plugins", "mcp"],
+      "env": {
+        "SAP_DATA_DIR": "${CLAUDE_PLUGIN_DATA}",
+        "UV_PROJECT_ENVIRONMENT": "${CLAUDE_PLUGIN_DATA}/venv"
+      }
+    }
+  }
+}

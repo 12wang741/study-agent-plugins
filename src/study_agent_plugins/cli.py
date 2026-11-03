@@ -1,0 +1,98 @@
+"""命令行入口 ``study-agent-plugins``。
+
+- ``mcp``                    启动 MCP stdio 服务（DSH / Claude Code / Codex 都用它）
+- ``install-skills``         把 SKILL.md 复制到 ``~/.agents/skills``（DSH 与 Codex 共用）或 ``--target`` 指定目录
+- ``export-cards``           导出学习卡片（md / csv / apkg）
+- ``validate``               检查插件清单、提示词和工具名
+"""
+
+from __future__ import annotations
+
+import argparse
+import shutil
+import sys
+from importlib import resources
+from pathlib import Path
+
+from study_agent_plugins import __version__
+from study_agent_plugins.config import load_settings
+from study_agent_plugins.errors import PluginError
+
+
+def _skills_root() -> Path:
+    return Path(str(resources.files("study_agent_plugins").joinpath("skills")))
+
+
+def cmd_mcp(_args: argparse.Namespace) -> int:
+    from study_agent_plugins.mcp_server import serve
+    from study_agent_plugins.registry import build_app
+
+    serve(build_app(load_settings()))
+    return 0
+
+
+def cmd_install_skills(args: argparse.Namespace) -> int:
+    target = Path(args.target).expanduser()
+    source = _skills_root()
+    for folder in sorted(path for path in source.iterdir() if path.is_dir()):
+        dest = target / folder.name
+        if dest.exists() and not args.force:
+            print(f"已存在，跳过（--force 覆盖）：{dest}")
+            continue
+        if dest.exists():
+            shutil.rmtree(dest)
+        shutil.copytree(folder, dest)
+        print(f"已安装：{dest}")
+    return 0
+
+
+def cmd_export_cards(args: argparse.Namespace) -> int:
+    from study_agent_plugins.flow.sinks import FileSink
+
+    settings = load_settings()
+    out = Path(args.out).expanduser() if args.out else settings.data_dir / "exports" / f"cards.{args.format}"
+    count = FileSink(settings.data_dir).export_cards(args.format, out)
+    print(f"已导出 {count} 张卡片：{out}")
+    return 0
+
+
+def cmd_validate(_args: argparse.Namespace) -> int:
+    from study_agent_plugins.mcp_server import tool_table
+    from study_agent_plugins.registry import build_app, load_plugins
+
+    for plugin in load_plugins():
+        print(f"插件 {plugin.name}（{plugin.title}）：{len(plugin.flow.phases)} 个阶段，命令 {'/'.join(plugin.commands)}")
+    settings = load_settings()
+    app = build_app(settings)
+    names = [row[0] for row in tool_table(app)]
+    print(f"研究执行方式：{settings.effective_research_mode}；MCP 工具 {len(names)} 个：{', '.join(names)}")
+    skills = sorted(path.name for path in _skills_root().iterdir() if (path / "SKILL.md").is_file())
+    print(f"技能：{', '.join(skills)}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="study-agent-plugins", description="深度学习 / 深度研究 流程插件")
+    parser.add_argument("--version", action="version", version=__version__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("mcp", help="启动 MCP stdio 服务").set_defaults(func=cmd_mcp)
+    install = sub.add_parser("install-skills", help="安装 SKILL.md 到 ~/.agents/skills（DSH / Codex）")
+    install.add_argument("--target", default="~/.agents/skills")
+    install.add_argument("--force", action="store_true")
+    install.set_defaults(func=cmd_install_skills)
+    export = sub.add_parser("export-cards", help="导出学习卡片")
+    export.add_argument("--format", choices=["md", "csv", "apkg"], default="csv")
+    export.add_argument("--out")
+    export.set_defaults(func=cmd_export_cards)
+    sub.add_parser("validate", help="检查插件清单和工具").set_defaults(func=cmd_validate)
+    args = parser.parse_args(argv)
+    # 命令行的错误边界：PluginError / 配置错误打印中文原因，退出码 2。
+    try:
+        return int(args.func(args))
+    except (PluginError, ValueError) as exc:
+        print(f"错误：{exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

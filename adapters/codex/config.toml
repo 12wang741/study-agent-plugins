@@ -1,0 +1,8 @@
+# 追加到 ~/.codex/config.toml
+[mcp_servers.study_agent]
+command = "study-agent-plugins"
+args = ["mcp"]
+# Codex 默认不把所有环境变量传给 MCP 子进程；需要的变量列在这里（值从当前 shell 继承）。
+env_vars = ["SAP_DATA_DIR", "SAP_RESEARCH_MODE", "SAP_LLM_BASE_URL", "SAP_LLM_MODEL", "SAP_LLM_API_KEY",
+            "NCBI_API_KEY", "NCBI_EMAIL", "SAP_PUBLIC_RESOLVE_PIN"]
+tool_timeout_sec = 120

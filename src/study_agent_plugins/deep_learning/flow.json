@@ -1,0 +1,24 @@
+{
+  "name": "deep_learning",
+  "title": "深度学习",
+  "version": "0.1.0",
+  "description": "带你把一个知识点学透：定范围 → 摸底 → 引导讲解 → 小测（程序判分）→ 薄弱点换角度补讲 → 巩固（学习卡片、错题本、掌握度、记忆、今日笔记）。",
+  "entry": {
+    "commands": ["深度学习", "带我学"],
+    "resume_command": "继续深度学习"
+  },
+  "flow": {
+    "system_prompt": "prompts/system.md",
+    "start_phase": "scope",
+    "max_output_tokens": 1500,
+    "budget": {"max_turns": 40, "max_tokens": 400000, "fallback_phase": "consolidate"},
+    "phases": [
+      {"id": "scope", "title": "定范围", "prompt": "prompts/scope.md", "next": ["diagnose"], "effort": "low"},
+      {"id": "diagnose", "title": "摸底", "prompt": "prompts/diagnose.md", "next": ["guide"], "effort": "low"},
+      {"id": "guide", "title": "引导讲解", "prompt": "prompts/guide.md", "next": ["remediate", "check"], "effort": "medium"},
+      {"id": "check", "title": "小测", "prompt": "prompts/check.md", "next": ["remediate", "consolidate"], "effort": "medium"},
+      {"id": "remediate", "title": "补讲", "prompt": "prompts/remediate.md", "next": ["guide", "check", "consolidate"], "effort": "medium"},
+      {"id": "consolidate", "title": "巩固", "prompt": "prompts/consolidate.md", "next": ["done"], "effort": "low"}
+    ]
+  }
+}

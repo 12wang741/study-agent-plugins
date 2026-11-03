@@ -1,0 +1,22 @@
+# DSH 配置型 bundle：插入已内置的 @deepseek-ai/dsh-mcp-client，以 stdio 启动 study-agent-plugins。
+# 工具在 DSH 里显示为 mcp__study_agent__<工具名>。
+# DSH 会从子进程环境里清掉 *_KEY / *_TOKEN 等变量，所以密钥用 !!js 显式从宿主环境转交（不写进文件）。
+- insert:
+    - id: study-agent-plugins-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: study_agent
+        transport: stdio
+        command: study-agent-plugins
+        args: ['mcp']
+        failOnStartupError: true
+        toolCallTimeoutMs: 120000
+        env:
+          SAP_DATA_DIR: !!js process.env.SAP_DATA_DIR ?? ''
+          SAP_RESEARCH_MODE: !!js process.env.SAP_RESEARCH_MODE ?? 'auto'
+          SAP_LLM_BASE_URL: !!js process.env.SAP_LLM_BASE_URL ?? ''
+          SAP_LLM_MODEL: !!js process.env.SAP_LLM_MODEL ?? ''
+          SAP_LLM_API_KEY: !!js process.env.SAP_LLM_API_KEY ?? ''
+          NCBI_API_KEY: !!js process.env.NCBI_API_KEY ?? ''
+          NCBI_EMAIL: !!js process.env.NCBI_EMAIL ?? ''
+          SAP_PUBLIC_RESOLVE_PIN: !!js process.env.SAP_PUBLIC_RESOLVE_PIN ?? ''
