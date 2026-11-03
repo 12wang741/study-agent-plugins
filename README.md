@@ -11,14 +11,16 @@
 - **病例模拟（OSCE）**：模型扮演标准化病人，学生问诊 → 查体 → 开检查 → 诊断与鉴别 → 处理 → 复盘。
   病例事实只能通过 `case_sim_reveal` 的**披露台账**取出（学生原话必须出现、阶段对得上、没问到的就是「不清楚 / 未提供」），
   模型看不到查体和检查清单；复盘时由程序按病例里的评分表打分（必要项命中、鉴别诊断、处理关键词，不必要 / 有害检查扣分）。
-  内置 3 个教学病例，数据目录 `cases/*.json` 可添加或覆盖；也可让宿主模型现场生成一个（经格式校验，标注未审核）。
+  病例只来自病例库：内置 3 个**未经临床审核**的教学示例（`reviewed: false`，建议换成有出处的病例），数据目录 `cases/*.json`
+  可放人写的病例（同 id 覆盖内置）。**不接受模型现场生成的病例**——扮演病人的模型自己写的病例它全知道答案，台账和评分就没有意义。
 - **病理生理机制链**：把发病机制画成**程序校验**的有向无环因果图（节点类型 病因 / 机制 / 临床表现 / 检查 / 治疗，
   边类型 导致 / 加重 / 表现为 / 检出 / 治疗 / 抑制，检查方向、悬空边、孤立节点和环），渲染为 Mermaid / JSON；
   对任意节点追问「为什么」展开（最多 3 次）；从最长因果链**程序出题、程序判分**（补全中间环节单选 + 排序题）；
   最后保存机制图报告并生成卡片。
 - **间隔复习（FSRS）**：基于 py-fsrs 6.3.2。所有插件写入卡片目录（`cards.json`）的卡片自动纳入排期；
   1 重来 / 2 困难 / 3 良好 / 4 简单 评分，统计记忆保持率和未来到期量；Markdown / CSV / `.apkg` 导入，
-  `.ics` 日历导出；复习记录满 50 条后可选优化参数（可选依赖 `[optimizer]`，含 torch）。
+  `.ics` 日历导出；复习记录满 50 条后可选优化参数（`srs_optimize`）。优化器是**可选依赖**：默认安装不含 torch，
+  需要时 `pip install 'study-agent-plugins[optimizer]'`；没装时 `srs_optimize` 返回明确的错误，其余功能不受影响。
   与 Anki 的双向同步（AnkiConnect）**尚未实现**，只支持文件导入导出。
 
 ## 安装
@@ -26,6 +28,7 @@
 ```bash
 pipx install git+https://github.com/12wang741/study-agent-plugins.git
 # 开发：python -m venv .venv && .venv/bin/pip install -e '.[test]'
+# 可选：.[anki]（genanki，导出 .apkg）、.[optimizer]（FSRS 参数优化，含 torch）
 study-agent-plugins validate        # 检查插件清单、工具表、技能
 ```
 
@@ -96,8 +99,8 @@ docs/contract.md   流程插件合约
 流程工具（每个流程插件都有 `*_start` / `*_reply` / `*_advance` / `*_status` / `*_exit`）：`deep_learning_*`、`deep_research_*`、
 `case_sim_*`、`mechanism_chain_*`。其他：`deep_research_report`、`case_sim_reveal`、`case_sim_cases`、`mechanism_render`、
 `srs_due`、`srs_review`、`srs_stats`、`srs_import`、`srs_optimize`、`cards_export`；host 模式另有 `pubmed_search`、`mesh_lookup`、
-`deep_research_submit_findings`、`deep_research_write`。共 30 个（server 模式）/ 34 个（host 模式）。
-旧的 `cards_due` 已由 `srs_due` 取代。
+`deep_research_submit_findings`、`deep_research_write`。共 31 个（server 模式）/ 35 个（host 模式），含下面的别名。
+`cards_due` 是 `srs_due` 的**已弃用别名**（参数和返回完全相同），留给按旧名配置的宿主；新配置请用 `srs_due`，别名会在后续大版本移除。
 
 ## 开发
 
@@ -113,8 +116,9 @@ python scripts/sync_skills.py --check  # skills/ 与包内副本一致
 
 - server 模式的研究线程只存在于当前进程：服务重启后进行中的研究无法继续或取消（状态文件保留，显示为未完成）。
 - 只检索 PubMed 摘要，不读全文；证据等级按发表类型粗分，不是 GRADE。
-- 病例模拟按关键词 / 别名匹配学生说的项目和诊断，不处理否定句（「不考虑主动脉夹层」也会算提到）；
-  每次查体 / 检查最好只问一个项目。宿主生成的病例由同一个模型扮演病人，它知道答案。
-- 内置病例和机制链小测都是教学示例，未经临床专家审核。
+- **已知局限**：病例模拟按关键词 / 别名匹配学生说的项目、诊断和处理，不理解否定句——「不考虑主动脉夹层」也会算作
+  提到主动脉夹层，鉴别诊断照样得分；「不用阿司匹林」也会命中阿司匹林。复盘提示词要求模型在点评里指出这种情况，但分数以程序为准。
+  每次查体 / 检查最好只问一个项目。
+- 内置的 3 个病例和机制链小测都是教学示例，未经临床专家审核（病例文件里 `reviewed: false`）；正式使用请换成有出处、经过审核的病例。
 - `.apkg` 只读「兼容旧版 Anki」导出（`collection.anki2/anki21`）；新版 `anki21b` 需在导出时勾选兼容选项。
 - 本项目用于学习，不构成医疗建议。

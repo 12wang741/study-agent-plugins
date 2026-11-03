@@ -4,6 +4,10 @@
 诊断、处理要点都是隐藏的，只能通过 ``case_sim_reveal`` 按学生的提问逐条揭示（见 handler）。
 
 病例来源：包内 ``cases/*.json``（教学示例）+ ``<数据目录>/cases/*.json``（用户自己的病例，同 id 覆盖内置）。
+只接受人写的病例文件，不接受模型现场生成的病例（见 handler 模块说明）。
+
+``reviewed``：病例是否经过临床教师审核。内置的 3 个示例是 ``false``——它们是依据常见教材内容编写的虚构病例，
+没有逐条出处，也没有经过临床审核；正式使用请换成有出处、经过审核的病例（``reviewed: true``，``source`` 写出处）。
 """
 
 from __future__ import annotations
@@ -93,6 +97,7 @@ class Case(_Strict):
     title: str = Field(min_length=1, max_length=60)
     teaching_example: Literal[True]
     source: str = Field(min_length=1, max_length=200)
+    reviewed: bool
     setting: str = Field(min_length=1, max_length=60)
     tags: list[str] = Field(default_factory=list, max_length=10)
     patient: Patient
@@ -127,7 +132,7 @@ class Case(_Strict):
 
 def summary(case: dict[str, Any]) -> dict[str, Any]:
     """病例的公开部分（可以给学生看）。"""
-    return {key: case[key] for key in ("id", "title", "setting", "chief_complaint", "tags", "teaching_example")}
+    return {key: case[key] for key in ("id", "title", "setting", "chief_complaint", "tags", "teaching_example", "reviewed")}
 
 
 class CaseLibrary:

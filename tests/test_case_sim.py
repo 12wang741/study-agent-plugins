@@ -1,4 +1,4 @@
-"""病例模拟：披露台账（没问到的事实拿不到）、评分表、宿主生成病例、巩固写入、病例库。"""
+"""病例模拟：披露台账（没问到的事实拿不到）、评分表、拒绝模型写的病例、未审核标注、巩固写入、病例库。"""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from study_agent_plugins.case_sim.cases import Case, CaseLibrary
 from study_agent_plugins.case_sim.handler import score_case
@@ -157,17 +158,41 @@ def test_budget_fallback_still_scores(host_app):
     assert out["phase"] == "debrief" and "**评分：" in out["display"]
 
 
-def test_host_generated_case_is_validated(host_app):
+def test_model_written_case_is_rejected(host_app):
+    """扮演病人的模型不能自己写病例（它会知道答案）：intake 只接受病例库里的 case_id。"""
     engine = host_app.engine
-    engine.start("case_sim", "给我出个新病例", "g1")
+    out = engine.start("case_sim", "给我出个新病例", "g1")
+    assert "properties" in out["state_patch_schema"] and set(out["state_patch_schema"]["properties"]) == {"case_id"}
     stemi = case_library(host_app.settings.data_dir).get("stemi-chest-pain")
-    broken = {**stemi, "id": "gen1", "tests": [{**t, "category": "合理"} for t in stemi["tests"]]}
-    out = engine.advance("g1", {"to": "intake", "state_patch": {"case": broken}})
-    assert not out["ok"] and "必要" in out["detail"]
-    out = ok(engine.advance("g1", {"to": "intake", "state_patch": {"case": {**stemi, "id": "gen1"}}}))
-    assert "宿主模型生成" in out["display"]
+    out = engine.advance("g1", {"to": "intake", "state_patch": {"case": {**stemi, "id": "gen1"}}})
+    assert not out["ok"] and engine.load("g1")["data"]["case"] is None
+    out = engine.advance("g1", {"to": "intake", "state_patch": {"case_id": "gen1"}})
+    assert not out["ok"] and "没有病例 gen1" in out["detail"]
     with pytest.raises(Exception):
         Case.model_validate({**stemi, "teaching_example": False})
+
+
+def test_builtin_cases_marked_unreviewed(host_app):
+    library = case_library(Path("/nonexistent"))
+    assert len(library.list()) == 3 and all(row["reviewed"] is False for row in library.list())
+    for row in library.list():
+        assert "未经审核" in library.get(row["id"])["source"]
+    stemi = library.get("stemi-chest-pain")
+    with pytest.raises(ValidationError, match="reviewed"):  # reviewed 必填
+        Case.model_validate({key: value for key, value in stemi.items() if key != "reviewed"})
+    out = host_app.engine.start("case_sim", "胸痛", "u1")
+    assert "未经临床审核" in out["display"] and "未经审核" in out["state"]
+    reviewed = render_blocks([{"type": "case_card", "title": "t", "setting": "s", "patient": "p", "chief_complaint": "c",
+                               "opening": "o", "source": "某教材第 3 章", "reviewed": True}])
+    assert "未经临床审核" not in reviewed
+
+
+def test_negation_is_a_known_limitation():
+    """关键词匹配不理解否定：「不考虑主动脉夹层」也算提到（README「限制」里写明）。"""
+    stemi = case_library(Path("/nonexistent")).get("stemi-chest-pain")
+    data = {"ledger": [], "said": {"diagnosis": ["不考虑主动脉夹层"], "management": [], "debrief": []}, "unlisted_tests": []}
+    score = score_case(stemi, data)
+    assert "主动脉夹层" not in score["missed"]["differentials"]
 
 
 def test_case_library_override_and_invalid(tmp_path):
@@ -186,8 +211,7 @@ def test_case_library_override_and_invalid(tmp_path):
 
 def test_score_case_pure():
     stemi = case_library(Path("/nonexistent")).get("stemi-chest-pain")
-    data = {"ledger": [], "said": {"diagnosis": [], "management": [], "debrief": []}, "unlisted_tests": [],
-            "case_source": "library"}
+    data = {"ledger": [], "said": {"diagnosis": [], "management": [], "debrief": []}, "unlisted_tests": []}
     score = score_case(stemi, data)
     assert score["total"] == 0 and len(score["missed"]["history"]) == 11
 

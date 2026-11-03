@@ -12,6 +12,7 @@ DSH 是 `mcp__study_agent__<工具>`，Claude Code 是 `mcp__plugin_study-agent-
 ## 复习一轮
 
 1. 调用 `srs_due`（可选 `limit`、`topic`）取到期卡片。深度学习、病例模拟、机制链写入的卡片会自动纳入排期。
+   旧名 `cards_due` 是 `srs_due` 的已弃用别名，效果相同，新代码请用 `srs_due`。
 2. 一次只出一张：先只展示**正面**，等用户作答或说「看答案」，再展示背面。
 3. 请用户自评 1 重来 / 2 困难 / 3 良好 / 4 简单（不要替用户评分），然后调用 `srs_review`（`card_id`、`rating`），
    把返回的下次复习时间告诉用户，再出下一张。
@@ -23,7 +24,7 @@ DSH 是 `mcp__study_agent__<工具>`，Claude Code 是 `mcp__plugin_study-agent-
 - `srs_import`：导入卡片。`format` 为 md / csv / apkg；md、csv 可以直接把文本放进 `content`；文件（包括 .apkg）先放到
   数据目录的 `imports/` 下，再用 `filename` 指定。.apkg 只支持「兼容旧版 Anki」格式的导出。
 - `cards_export`：导出 md / csv / apkg，或 `format="ics"`（`days` 天内每天到期张数的全天日历事件）。
-- `srs_optimize`：复习记录满 50 条后，用自己的记录优化 FSRS 参数（需要安装可选依赖 `study-agent-plugins[optimizer]`，含 torch）。
+- `srs_optimize`：复习记录满 50 条后，用自己的记录优化 FSRS 参数（需要安装可选依赖 `study-agent-plugins[optimizer]`，含 torch；默认安装不带它，没装时工具返回错误说明，照实告诉用户）。
 
 ## 说明
 

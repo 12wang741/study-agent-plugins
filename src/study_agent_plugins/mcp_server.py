@@ -9,7 +9,8 @@
 - 深度研究：deep_research_start / reply / advance / status / report / exit
 - 病例模拟：case_sim_start / reply / advance / status / exit，case_sim_reveal（披露台账），case_sim_cases
 - 机制链：mechanism_chain_start / reply / advance / status / exit，mechanism_render
-- 间隔复习（FSRS）：srs_due / srs_review / srs_stats / srs_import / srs_optimize，cards_export（md / csv / apkg / ics）
+- 间隔复习（FSRS）：srs_due / srs_review / srs_stats / srs_import / srs_optimize，cards_export（md / csv / apkg / ics）；
+  cards_due 是 srs_due 的已弃用别名（参数和返回完全相同），留给按旧名配置的宿主
 - host 模式额外提供：pubmed_search，mesh_lookup，deep_research_submit_findings，deep_research_write
 """
 
@@ -186,6 +187,7 @@ def _write(app: App, args: dict[str, Any]) -> Any:
 
 
 _RUN = {"type": "string", "pattern": "^run-[0-9a-f]{16}$"}
+_DUE_SCHEMA = _schema({"limit": {"type": "integer", "minimum": 1, "maximum": MAX_DUE}, "topic": {"type": "string"}}, [])
 _FINDING = _schema({
     "claim": {"type": "string", "maxLength": 300}, "sids": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 5},
     "quote": {"type": "string", "maxLength": 600, "description": "摘要里逐字复制的英文原句"},
@@ -213,7 +215,8 @@ def tool_table(app: App) -> list[tuple[str, str, dict[str, Any], Handler]]:
          _schema({"graph": {"type": "object", "description": "{topic, nodes:[{id,label,type,note}], edges:[{from,to,type}]}"}},
                  ["graph"]), _mechanism_render),
         ("srs_due", "（间隔复习）列出现在到期的卡片（FSRS 排期，最早到期在前）。所有插件写入的卡片会自动纳入。",
-         _schema({"limit": {"type": "integer", "minimum": 1, "maximum": MAX_DUE}, "topic": {"type": "string"}}, []), _srs_due),
+         _DUE_SCHEMA, _srs_due),
+        ("cards_due", "（已弃用，请改用 srs_due）srs_due 的别名，参数和返回完全相同。", _DUE_SCHEMA, _srs_due),
         ("srs_review", "（间隔复习）记录一张卡片的复习结果：rating 1 重来 / 2 困难 / 3 良好 / 4 简单，返回下次复习时间。",
          _schema({"card_id": {"type": "string"}, "rating": {"type": "integer", "enum": [1, 2, 3, 4]},
                   "duration_ms": {"type": "integer", "minimum": 0}}, ["card_id", "rating"]), _srs_review),

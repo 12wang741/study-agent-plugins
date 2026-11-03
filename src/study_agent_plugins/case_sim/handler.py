@@ -9,6 +9,9 @@
   病史按 id 揭示，查体 / 检查按学生说的项目名由程序匹配。程序把病例原文返回并记进台账（``data["ledger"]``）。
   模型只能复述台账里的事实；台账外的内容一律「不清楚 / 本病例未提供」。
 - 评分全部由程序按台账和学生原话计算（:func:`score_case`），模型只写定性反馈。
+
+病例只能来自病例库（内置示例 + 数据目录 ``cases/`` 下人写的病例文件），不接受模型现场生成的病例：扮演病人的模型
+如果自己写了病例，就知道全部隐藏内容和标准答案，披露台账和程序评分都失去意义。
 """
 
 from __future__ import annotations
@@ -18,7 +21,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from study_agent_plugins.case_sim.cases import Case, normalize, summary
+from study_agent_plugins.case_sim.cases import normalize, summary
 from study_agent_plugins.cards import CardIn
 from study_agent_plugins.errors import PluginError
 
@@ -36,14 +39,7 @@ class _Strict(BaseModel):
 
 
 class IntakePatch(_Strict):
-    case_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_.-]{1,40}$")
-    case: Case | None = None
-
-    @model_validator(mode="after")
-    def _one(self) -> "IntakePatch":
-        if (self.case_id is None) == (self.case is None):
-            raise ValueError("case_id 和 case 只写一个")
-        return self
+    case_id: str = Field(pattern=r"^[A-Za-z0-9_.-]{1,40}$")
 
 
 class DebriefPatch(_Strict):
@@ -85,7 +81,6 @@ def initial_data(request: str) -> dict[str, Any]:
     return {
         "request": request[:200],
         "case": None,
-        "case_source": "",
         "catalog": {},
         "last_message": "",
         "said": {phase: [] for phase in SAID_PHASES},
@@ -99,16 +94,15 @@ def initial_data(request: str) -> dict[str, Any]:
     }
 
 
-def _set_case(data: dict[str, Any], case: dict[str, Any], source: str) -> None:
+def _set_case(data: dict[str, Any], case: dict[str, Any]) -> None:
     data["case"] = case
-    data["case_source"] = source
     data["catalog"] = {}
     patient = case["patient"]
     data["pending_blocks"].append({
         "type": "case_card", "title": case["title"], "setting": case["setting"],
         "patient": f"{patient['age']} 岁{patient['sex']}性", "chief_complaint": case["chief_complaint"],
         "opening": case["opening"], "teaching_example": case["teaching_example"], "source": case["source"],
-        "generated": source == "host",
+        "reviewed": case["reviewed"],
     })
 
 
@@ -116,14 +110,10 @@ def apply_patch(data: dict[str, Any], phase: str, patch: BaseModel) -> str | Non
     if isinstance(patch, IntakePatch):
         if data["case"] is not None:
             return "病例已经选定，不能更换；想换病例请退出后重新开始。"
-        if patch.case_id is not None:
-            case = data["catalog"].get(patch.case_id)
-            if case is None:
-                return f"没有病例 {patch.case_id}。可选：{'、'.join(data['catalog']) or '（病例库为空）'}"
-            _set_case(data, case, "library")
-        else:
-            assert patch.case is not None
-            _set_case(data, patch.case.model_dump(), "host")
+        case = data["catalog"].get(patch.case_id)
+        if case is None:
+            return f"没有病例 {patch.case_id}。可选：{'、'.join(data['catalog']) or '（病例库为空）'}"
+        _set_case(data, case)
     elif isinstance(patch, DebriefPatch):
         if data["score"] is None:
             return "还没有评分结果。"
@@ -137,7 +127,7 @@ def guard(data: dict[str, Any], phase: str, to: str) -> str | None:
     if to == phase:
         return None
     if data["case"] is None:
-        return "还没选定病例：state_patch 里写 case_id（病例库里的 id），或写一个完整的 case。"
+        return "还没选定病例：state_patch 里写 case_id（病例库里的 id）。"
     if to == "diagnosis" and not any(entry["kind"] == "history" for entry in data["ledger"]):
         return "学生还没有问过任何病史，先问病史。"
     if to == "management" and not data["said"]["diagnosis"]:
@@ -245,6 +235,7 @@ ACTIONS = {"reveal": reveal}
 
 
 def _mentions(text: str, names: list[str]) -> bool:
+    """子串匹配。已知局限：不理解否定，「不考虑主动脉夹层」也算提到主动脉夹层。"""
     return any(normalize(name) and normalize(name) in text for name in names)
 
 
@@ -306,7 +297,7 @@ def score_case(case: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
         "inappropriate_tests": [{"name": item["name"], "category": item["category"], "reason": item["reason"]}
                                 for item in bad],
         "unlisted_tests": list(data["unlisted_tests"]),
-        "generated_case": data["case_source"] == "host",
+        "reviewed_case": case["reviewed"],
     }
 
 
@@ -323,7 +314,7 @@ def before_turn(run: Any, message: str) -> None:
         library = run.services.cases
         case = library.match(message) if library is not None and message.strip() else None
         if case is not None:
-            _set_case(data, case, "library")
+            _set_case(data, case)
             run.notes.append(f"已按学生的话选定病例「{case['title']}」。病例卡片在 display 里；接着以病人身份说开场白。")
             return
         if library is not None and not data["catalog"]:
@@ -359,12 +350,12 @@ def render_state(run: Any) -> str:
     case = data["case"]
     if case is None:
         choices = "；".join(f"{row['id']}：{row['title']}（{row['setting']}，主诉：{row['chief_complaint']}）"
-                           for row in (summary(item) for item in data["catalog"].values())) or "（病例库为空，请生成一个完整病例）"
+                           for row in (summary(item) for item in data["catalog"].values())) or "（病例库为空：请学生把病例 JSON 放到数据目录 cases/ 下，不要自己编病例）"
         return f"还没选定病例。学生原话：{data['request'] or '（无）'}\n病例库：{choices}"
     patient = case["patient"]
     phase = run.state["phase"]
     lines = [
-        f"病例：{case['title']}（{case['setting']}；教学示例{'，由宿主模型生成' if data['case_source'] == 'host' else ''}）",
+        f"病例：{case['title']}（{case['setting']}；教学示例{'' if case['reviewed'] else '，未经审核'}）",
         f"病人：{patient['age']} 岁{patient['sex']}性；人设：{patient['persona']}",
         f"主诉：{case['chief_complaint']}；开场白：{case['opening']}",
     ]

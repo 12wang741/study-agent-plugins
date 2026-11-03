@@ -74,8 +74,8 @@ def _report(block: dict[str, Any]) -> str:
 def _case_card(block: dict[str, Any]) -> str:
     lines = [f"**病例：{block['title']}**（{block['setting']}）", f"患者：{block['patient']}；主诉：{block['chief_complaint']}",
              f"> {block['opening']}", f"_{block['source']}_"]
-    if block["generated"]:
-        lines.append("_这个病例由宿主模型生成，未经人工审核，评分只供参考。_")
+    if not block["reviewed"]:
+        lines.append("_未经临床审核的教学示例：病例内容和评分要点仅供练习，建议换成有出处的病例。_")
     return "\n".join(lines)
 
 
@@ -95,8 +95,8 @@ def _case_score(block: dict[str, Any]) -> str:
         lines += ["", *[f"- {item['category']}检查：{item['name']}（{item['reason']}）" for item in block["inappropriate_tests"]]]
     if block["unlisted_tests"]:
         lines.append(f"- 病例未提供结果、未计分的检查：{'、'.join(block['unlisted_tests'])}")
-    if block["generated_case"]:
-        lines.append("_病例由宿主模型生成，评分只供参考。_")
+    if not block["reviewed_case"]:
+        lines.append("_病例未经临床审核，评分要点只供参考。_")
     return "\n".join(lines)
 
 

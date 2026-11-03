@@ -21,7 +21,7 @@ dsh --dump-config | grep -A12 study-agent-plugins-mcp
 ```
 
 工具名：`mcp__study_agent__deep_learning_start`、`mcp__study_agent__case_sim_reveal`、`mcp__study_agent__srs_due` 等
-（完整列表见根目录 README「MCP 工具」）。技能：`deep-learning`、`deep-research`、`case-sim`、`mechanism-chain`、`spaced-review`。
+（完整列表见根目录 README「MCP 工具」）。旧名 `cards_due` 仍可用，是 `srs_due` 的已弃用别名。技能：`deep-learning`、`deep-research`、`case-sim`、`mechanism-chain`、`spaced-review`。
 
 ## 环境变量
 
