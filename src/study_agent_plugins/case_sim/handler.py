@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date
 from typing import Any, Literal
 
@@ -235,8 +236,27 @@ ACTIONS = {"reveal": reveal}
 
 
 def _mentions(text: str, names: list[str]) -> bool:
-    """子串匹配。已知局限：不理解否定，「不考虑主动脉夹层」也算提到主动脉夹层。"""
+    """保留按提及计分的口径，否定语境单列待核对项。"""
     return any(normalize(name) and normalize(name) in text for name in names)
+
+
+def _negation_review(case: dict[str, Any], said: dict[str, list[str]]) -> list[str]:
+    """Flag adjacent negations for discussion without changing the existing scoring rubric."""
+    flags = []
+    cues = ("不考虑", "不支持", "不像", "不是", "排除掉", "不予", "不用", "不做",
+            "不建议使用", "无需", "暂缓", "禁用", "避免使用")
+    for phase, items in (
+        ("diagnosis", [case["diagnosis"], *case["differentials"]]),
+        ("management", case["management"]),
+    ):
+        clauses = [normalize(fragment) for line in said[phase]
+                   for fragment in re.split(r"[，。；、,;！？!?\n]", line)]
+        for item in items:
+            terms = item["keywords"] if phase == "management" else [item["name"], *item["synonyms"]]
+            if any(cue + word in fragment for term in terms if (word := normalize(term))
+                   for cue in cues for fragment in clauses):
+                flags.append(item["point"] if phase == "management" else item["name"])
+    return flags
 
 
 def score_case(case: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
@@ -298,6 +318,7 @@ def score_case(case: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
                                 for item in bad],
         "unlisted_tests": list(data["unlisted_tests"]),
         "reviewed_case": case["reviewed"],
+        "negation_review": _negation_review(case, data["said"]),
     }
 
 
@@ -375,6 +396,8 @@ def render_state(run: Any) -> str:
     if score is not None:
         lines.append(f"程序评分：{score['total']}/100；" + "；".join(
             f"{part['title']} {part['score']}/{part['max']}（{part['detail']}）" for part in score["parts"]))
+        if score.get("negation_review"):
+            lines.append("可能在否定语境中提及，需核对原话：" + "、".join(score["negation_review"]))
         lines.append("漏项：" + "；".join(f"{key}：{'、'.join(items)}" for key, items in score["missed"].items() if items))
         lines.append(f"标准答案：诊断 {case['diagnosis']['name']}；鉴别 "
                      f"{'、'.join(item['name'] for item in case['differentials']) or '无'}；处理要点 "

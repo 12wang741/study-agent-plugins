@@ -194,7 +194,7 @@ _FINDING = _schema({
     "population": {"type": "string"}, "effect": {"type": "string"}, "notes": {"type": "string"}}, ["claim", "sids"])
 
 
-def tool_table(app: App) -> list[tuple[str, str, dict[str, Any], Handler]]:
+def tool_table(app: App | None = None, *, host_research: bool = False) -> list[tuple[str, str, dict[str, Any], Handler]]:
     tools = [
         *_flow_tools("deep_learning", "深度学习", poll=False),
         *_flow_tools("deep_research", "深度研究", poll=True),
@@ -233,7 +233,7 @@ def tool_table(app: App) -> list[tuple[str, str, dict[str, Any], Handler]]:
                   "days": {"type": "integer", "minimum": 1, "maximum": 90, "description": "ics 覆盖的天数"}}, ["format"]),
          _cards_export),
     ]
-    if isinstance(app.research, HostRunner):
+    if host_research or (app is not None and isinstance(app.research, HostRunner)):
         tools += [
             ("pubmed_search", "（深度研究·宿主执行）为某个子问题检索 PubMed，结果收进来源台账（S# 编号、程序判定证据等级、摘要原文；撤稿排除）。",
              _schema({"run_id": _RUN, "qid": {"type": "string"}, "query": {"type": "string", "maxLength": 300},

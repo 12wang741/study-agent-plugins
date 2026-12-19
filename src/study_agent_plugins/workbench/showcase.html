@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' about:; form-action 'none'; base-uri 'none'"
+    />
+    <title>医学插件库 · 知行工作台</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: light dark;
+        --bg: #fcfcfb;
+        --card: #fff;
+        --text: #162829;
+        --muted: #526364;
+        --stroke: #dfe6e4;
+        --deep: #136453;
+        --soft: #e4f4eb;
+        --panel: #f0f3f3;
+        --on: white;
+        --blue: #2b609c;
+        --violet: #7651a2;
+        --coral: #a64755;
+        font:
+          15px/1.65 system-ui,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      @media (prefers-color-scheme: dark) {
+        html {
+          --bg: #171b1d;
+          --card: #202628;
+          --text: #ebf2f0;
+          --muted: #acbfbd;
+          --stroke: #374645;
+          --deep: #93d7bd;
+          --soft: #203f39;
+          --panel: #262f32;
+          --on: #172c2a;
+          --blue: #9bc4f1;
+          --violet: #d0b2fc;
+          --coral: #ffabb6;
+        }
+      }
+      body,
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      body {
+        padding: 0 5vw 36px;
+      }
+      main,
+      header,
+      footer {
+        max-width: 1220px;
+        margin: auto;
+      }
+      button,
+      input,
+      select {
+        border: 1px solid var(--stroke);
+        font: inherit;
+        color: inherit;
+        background: var(--card);
+        padding: 8px 14px;
+        min-height: 42px;
+        border-radius: 10px;
+        max-width: 100%;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--deep);
+        color: var(--deep);
+      }
+      :focus-visible {
+        outline: 3px solid var(--blue);
+        outline-offset: 2px;
+      }
+      input {
+        cursor: text;
+        flex: 1;
+        min-width: 200px;
+      }
+      header,
+      .row,
+      nav,
+      .actions,
+      .identity,
+      .meta,
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      header,
+      .head,
+      .actions {
+        justify-content: space-between;
+      }
+      header {
+        padding: 22px 0;
+      }
+      .identity {
+        font-size: 19px;
+        font-weight: 680;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--deep);
+        color: var(--on);
+        width: 37px;
+        height: 37px;
+        border-radius: 12px;
+      }
+      .identity span {
+        font-size: 14px;
+        color: var(--muted);
+        font-weight: 450;
+      }
+      .hero {
+        border-radius: 22px;
+        position: relative;
+        overflow: hidden;
+        background: var(--soft);
+        padding: clamp(20px, 4vw, 46px);
+        isolation: isolate;
+      }
+      .hero svg {
+        position: absolute;
+        top: 50%;
+        right: 0;
+        transform: translateY(-50%);
+        width: 44%;
+        color: var(--deep);
+        z-index: -1;
+      }
+      .hero p {
+        max-width: 54%;
+        color: var(--muted);
+      }
+      .sub {
+        font-weight: 600;
+        font-size: 14px;
+        color: var(--deep);
+        letter-spacing: 0.05em;
+      }
+      h1 {
+        font-size: clamp(26px, 3vw, 38px);
+        margin: 7px 0;
+        letter-spacing: -0.025em;
+      }
+      .row {
+        margin: 23px 0 16px;
+      }
+      nav {
+        gap: 5px;
+      }
+      nav button {
+        border-color: transparent;
+        font-size: 14px;
+        background: transparent;
+        min-height: 38px;
+        padding: 6px 13px;
+      }
+      nav button[aria-pressed="true"] {
+        background: var(--text);
+        color: var(--bg);
+      }
+      .meta {
+        justify-content: space-between;
+        margin: 15px 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      #cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 321px), 1fr));
+        gap: 16px;
+      }
+      article {
+        border-radius: 18px;
+        padding: 21px;
+        border: 1px solid var(--stroke);
+        background: var(--card);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+      }
+      h2 {
+        font-size: 18px;
+        line-height: 1.5;
+      }
+      article p,
+      footer,
+      .note {
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .marker {
+        font-size: 12px;
+        font-weight: 640;
+        color: var(--deep);
+        background: var(--soft);
+        padding: 4px 10px;
+        border-radius: 8px;
+      }
+      article:nth-child(4n + 2) .marker {
+        color: var(--violet);
+        background: color-mix(in srgb, var(--violet) 11%, transparent);
+      }
+      article:nth-child(4n + 3) .marker {
+        color: var(--blue);
+        background: color-mix(in srgb, var(--blue) 11%, transparent);
+      }
+      article:nth-child(4n + 4) .marker {
+        color: var(--coral);
+        background: color-mix(in srgb, var(--coral) 11%, transparent);
+      }
+      .actions {
+        margin-top: auto;
+        font-size: 14px;
+        gap: 4px;
+      }
+      .run {
+        background: var(--soft);
+        border-color: transparent;
+        color: var(--deep);
+        font-weight: 600;
+      }
+      .zip {
+        color: var(--muted);
+        padding-inline: 8px;
+        border: none;
+      }
+      footer {
+        margin-top: 28px;
+      }
+      dialog {
+        border: 1px solid var(--stroke);
+        border-radius: 20px;
+        width: min(980px, 96vw);
+        background: var(--card);
+        color: inherit;
+        padding: 0;
+        max-height: 96dvh;
+      }
+      dialog::backdrop {
+        background: #10212088;
+        backdrop-filter: blur(3px);
+      }
+      .head {
+        padding: 15px 20px;
+        border-bottom: 1px solid var(--stroke);
+      }
+      .head h2 {
+        flex: 1;
+      }
+      .head button {
+        padding-inline: 14px;
+      }
+      iframe {
+        width: 100%;
+        height: 76dvh;
+        border: 0;
+        display: block;
+      }
+      .note {
+        margin: 0 0 18px;
+      }
+      #clear {
+        border: none;
+        background: none;
+        color: var(--deep);
+        padding: 2px 6px;
+        min-height: 32px;
+      }
+      @media (max-width: 720px) {
+        header {
+          padding: 14px 0;
+        }
+        .hero p {
+          max-width: none;
+        }
+        .hero svg {
+          display: none;
+        }
+        .row {
+          gap: 8px;
+          margin-top: 16px;
+        }
+        .row input {
+          flex-basis: 100%;
+          font-size: 16px;
+        }
+        .row select {
+          flex: 1;
+          min-width: 0;
+          max-width: 49%;
+        }
+        nav {
+          gap: 2px;
+        }
+        nav button {
+          padding-inline: 9px;
+        }
+        article {
+          padding: 16px;
+          gap: 11px;
+        }
+        .head {
+          padding: 11px 14px;
+        }
+        .head h2 {
+          font-size: 16px;
+        }
+        .identity span {
+          display: none;
+        }
+        .meta {
+          margin: 9px 0;
+        }
+        dialog {
+          border-radius: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="identity">
+        <div class="brand">知</div>
+        医学插件库 <span>· 知行工作台</span>
+      </div>
+      <button id="how">安装说明</button>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="sub" id="summary"></div>
+        <h1>从一个医学问题开始</h1>
+        <p>
+          读一段心电图，推演一次生理变化，或把课堂笔记做成自测题。挑选科目后即可离线试学。
+        </p>
+        <svg aria-hidden="true" viewBox="0 0 432 200">
+          <defs>
+            <pattern
+              id="grid"
+              width="16"
+              height="16"
+              patternUnits="userSpaceOnUse"
+            >
+              <path
+                d="M0 16V0H16"
+                fill="none"
+                stroke="currentColor"
+                stroke-opacity=".2"
+              />
+            </pattern>
+          </defs>
+          <rect width="432" height="200" fill="url(#grid)" />
+          <g stroke="currentColor" fill="none">
+            <circle cx="266" cy="96" r="81" stroke-dasharray="2 6" />
+            <circle cx="266" cy="96" r="68" stroke-opacity=".4" />
+            <path
+              d="M5 116H55Q70 91 85 116H124L133 129L144 66L154 141L163 116H175Q198 76 221 116H238L249 133L263 33L276 158L287 116H312Q344 63 376 116H432"
+              stroke-linejoin="round"
+              stroke-width="3.5"
+            />
+          </g>
+          <circle cx="263" cy="33" r="6" fill="#e58c50" />
+          <circle cx="144" cy="66" r="5" fill="#e58c50" />
+        </svg>
+      </section>
+      <div class="row">
+        <input
+          id="query"
+          type="search"
+          placeholder="搜索科目或插件，如 ECG、药理"
+          aria-label="搜索插件"
+        />
+        <select id="subject" aria-label="学习科目">
+          <option value="">全部科目</option>
+        </select>
+        <select id="method" aria-label="练习方式">
+          <option value="">全部练习方式</option>
+        </select>
+      </div>
+      <nav id="nav" aria-label="学科分类"></nav>
+      <div class="meta">
+        <span role="status" id="count"></span
+        ><button id="clear">重置筛选</button>
+      </div>
+      <section id="cards" aria-label="插件列表"></section>
+    </main>
+    <footer>
+      教学示例供课程复习，需对照教材核实。病例为虚构情境，练习不计入正式成绩。
+    </footer>
+    <dialog id="player" aria-labelledby="title">
+      <div class="head">
+        <h2 id="title"></h2>
+        <button id="close">关闭</button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const products = __MEDICAL_CATALOG__;
+      const filters = [...new Set(products.map((p) => p.method))];
+      const subjects = [...new Set(products.flatMap((p) => p.subjects))].sort(
+        (a, b) => a.localeCompare(b, "zh-CN"),
+      );
+      $("summary").textContent =
+        products.length +
+        " 个插件  ·  " +
+        filters.length +
+        " 种练习方式  ·  离线试用";
+      for (const name of filters) $("method").add(new Option(name, name));
+      for (const name of subjects)
+        $("subject").add(
+          new Option(name === "全部科目" ? "跨学科通用" : name, name),
+        );
+      function tag(type, text, cls) {
+        const node = document.createElement(type);
+        if (cls) node.className = cls;
+        node.textContent = text;
+        return node;
+      }
+      let group = "";
+      const groups = ["", ...new Set(products.map((p) => p.group))];
+      for (const g of groups) {
+        const button = tag("button", g || "全部");
+        button.onclick = () => {
+          group = g;
+          $("subject").value = "";
+          draw();
+        };
+        $("nav").append(button);
+      }
+      const dialog = $("player");
+      $("close").onclick = () => dialog.close();
+      dialog.onclose = () => $("content").replaceChildren();
+      $("how").onclick = () => {
+        $("title").textContent = "安装说明";
+        const info = document.createElement("section");
+        info.style.padding = "24px";
+        for (const text of [
+          "直接试学：双击打开这个 HTML 即可使用。练习只在本页保留，关闭后清空。间隔复习在这里演示问答卡，论文检索和正式排期需在工作台中使用。",
+          "旧版工作台：下载所选插件的兼容 ZIP，进入「插件 → 导入插件」，选择 ZIP 后查看权限并安装。兼容版不含新版学习工具。",
+          "带医学插件市场的工作台：从「插件 → 发现」中直接安装完整版，获得加入复习、对话带学等功能。兼容版与完整版使用独立编号。",
+        ])
+          info.append(tag("p", text, "note"));
+        $("content").replaceChildren(info);
+        dialog.showModal();
+      };
+      function download(p) {
+        const bytes = Uint8Array.from(atob(p.zip), (c) => c.charCodeAt(0));
+        const url = URL.createObjectURL(
+          new Blob([bytes], { type: "application/zip" }),
+        );
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = p.id + ".zip";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      }
+      function openPage(p) {
+        $("title").textContent = p.name;
+        const frame = document.createElement("iframe");
+        frame.title = p.name;
+        frame.sandbox = "allow-scripts";
+        frame.referrerPolicy = "no-referrer";
+        frame.srcdoc = p.page;
+        $("content").replaceChildren(frame);
+        dialog.showModal();
+      }
+      function draw() {
+        [...$("nav").children].forEach((button, i) =>
+          button.setAttribute("aria-pressed", String(groups[i] === group)),
+        );
+        const normalize = (s) =>
+          s
+            .normalize("NFKC")
+            .toLowerCase()
+            .replace(/[\s·-]/g, "");
+        const terms = $("query").value.trim().split(/\s+/).map(normalize);
+        const list = products.filter(
+          (p) =>
+            (!group || p.group === group) &&
+            (!$("subject").value || p.subjects.includes($("subject").value)) &&
+            (!$("method").value || p.method === $("method").value) &&
+            terms.every((word) =>
+              normalize(
+                [
+                  p.name,
+                  p.id,
+                  p.group,
+                  p.description,
+                  ...p.keywords,
+                  ...p.subjects,
+                  p.method,
+                  p.front,
+                ].join(" "),
+              ).includes(word),
+            ),
+        );
+        $("count").textContent = list.length
+          ? "找到 " + list.length + " 个插件"
+          : "未找到匹配的插件。换个关键词或重置筛选。";
+        $("cards").replaceChildren(
+          ...list.map((p) => {
+            const article = document.createElement("article");
+            const head = tag("div", "", "head");
+            head.style.cssText = "border:0;padding:0";
+            head.append(tag("h2", p.name), tag("span", p.method, "marker"));
+            const actions = tag("div", "", "actions");
+            const run = tag("button", "开始试学  →", "run");
+            run.onclick = () => openPage(p);
+            const zip = tag("button", "下载兼容包 ↓", "zip");
+            zip.onclick = () => download(p);
+            actions.append(zip, run);
+            article.append(head, tag("p", p.description), actions);
+            return article;
+          }),
+        );
+      }
+      $("query").oninput = draw;
+      $("subject").onchange = () => {
+        group = "";
+        draw();
+      };
+      $("method").onchange = draw;
+      $("clear").onclick = () => {
+        group = "";
+        for (const k of ["query", "subject", "method"]) $(k).value = "";
+        draw();
+      };
+      draw();
+    </script>
+  </body>
+</html>

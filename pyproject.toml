@@ -1,14 +1,14 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "study-agent-plugins"
-version = "0.1.0"
-description = "与宿主无关的医学学习插件（深度学习、深度研究、病例模拟、病理生理机制链、FSRS 间隔复习）：MCP 服务 + DSH / Claude Code / Codex 适配"
+version = "0.2.0"
+description = "医学学习插件库、离线练习与 MCP 服务，支持知行工作台、DSH、Claude Code 和 Codex"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
 authors = [{ name = "12wang741" }]
 dependencies = [
   "pydantic>=2.5",
@@ -28,7 +28,7 @@ study-agent-plugins = "study_agent_plugins.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-study_agent_plugins = ["*/flow.json", "*/prompts/*.md", "case_sim/cases/*.json", "skills/*/SKILL.md", "skills/*/*/*.md"]
+study_agent_plugins = ["workbench/showcase.html", "workbench/library/*.json", "workbench/pages/*.js", "workbench/pages/*.css", "*/flow.json", "*/prompts/*.md", "case_sim/cases/*.json", "skills/*/SKILL.md", "skills/*/*/*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
