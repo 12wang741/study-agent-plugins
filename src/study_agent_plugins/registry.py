@@ -56,9 +56,10 @@ class App:
     cases: CaseLibrary
 
 
-def build_app(settings: Settings, *, llm: LLMClient | None = None, pubmed: PubMedClient | None = None) -> App:
+def build_app(settings: Settings, *, llm: LLMClient | None = None, pubmed: PubMedClient | None = None,
+              sink: FileSink | None = None) -> App:
     root = settings.data_dir
-    sink = FileSink(root)
+    sink = sink if sink is not None else FileSink(root)
     client = pubmed or PubMedClient(api_key=settings.ncbi_api_key, email=settings.ncbi_email,
                                     resolve_pin=settings.resolve_pin)
     research: ThreadRunner | HostRunner

@@ -4,4 +4,4 @@
 里的 Protocol 注入。适配器（MCP、DSH、Claude Code、Codex）只做协议转换。
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.1"

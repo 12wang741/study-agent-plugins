@@ -59,6 +59,19 @@ def cmd_export_cards(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_marketplace(args: argparse.Namespace) -> int:
+    from study_agent_plugins.workbench import export
+
+    target = Path(args.output).expanduser()
+    count = export(target, portable=args.portable)
+    if args.showcase:
+        from study_agent_plugins.workbench.showcase import build_showcase
+
+        build_showcase(target / "index.html")
+    print(f"已构建 {count} 个插件和 catalog.json：{target}")
+    return 0
+
+
 def cmd_validate(_args: argparse.Namespace) -> int:
     from study_agent_plugins.mcp_server import tool_table
     from study_agent_plugins.registry import build_app, load_plugins
@@ -71,6 +84,9 @@ def cmd_validate(_args: argparse.Namespace) -> int:
     print(f"研究执行方式：{settings.effective_research_mode}；MCP 工具 {len(names)} 个：{', '.join(names)}")
     skills = sorted(path.name for path in _skills_root().iterdir() if (path / "SKILL.md").is_file())
     print(f"技能：{', '.join(skills)}")
+    from study_agent_plugins.workbench import catalog
+
+    print(f"工作台目录：{len(catalog())} 个完整版、{len(catalog(portable=True))} 个兼容版")
     return 0
 
 
@@ -88,12 +104,17 @@ def main(argv: list[str] | None = None) -> int:
     export.add_argument("--days", type=int, default=30, help="ics：导出未来几天的排期")
     export.add_argument("--out")
     export.set_defaults(func=cmd_export_cards)
+    market = sub.add_parser("marketplace", help="导出知行工作台的插件目录与 ZIP")
+    market.add_argument("--output", required=True, help="导出目录")
+    market.add_argument("--showcase", action="store_true", help="另生成单文件离线试用市场 index.html")
+    market.add_argument("--portable", action="store_true", help="兼容版页面，去掉工作台专属工具")
+    market.set_defaults(func=cmd_marketplace)
     sub.add_parser("validate", help="检查插件清单和工具").set_defaults(func=cmd_validate)
     args = parser.parse_args(argv)
     # 命令行的错误边界：PluginError / 配置错误打印中文原因，退出码 2。
     try:
         return int(args.func(args))
-    except (PluginError, ValueError) as exc:
+    except (PluginError, ValueError, OSError) as exc:
         print(f"错误：{exc}", file=sys.stderr)
         return 2
 

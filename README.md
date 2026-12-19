@@ -1,8 +1,29 @@
 # study-agent-plugins
 
-五个医学学习插件（深度学习、深度研究、病例模拟、病理生理机制链、FSRS 间隔复习），与具体 agent 无关：核心是纯 Python 包，通过 MCP（stdio）
-接入 DSH、Claude Code、Codex 或任何支持 MCP 的宿主。流程状态、判分、证据分级、引用核验都由程序
-完成，模型只负责对话和写作。
+这个仓库提供知行工作台的医学学习插件和可独立运行的 MCP 服务。0.2.1 版提供 **53 个学习插件，15 种练习方式**。可以离线读心电图、推演生理机制、用自己的表格出题，再将难点加入工作台复习。
+
+**[下载离线试用包和全部兼容 ZIP](adapters/med_study_scratch/medical-library.zip?raw=true)**。解压后双击 `index.html` 即可使用，表格示例也在包中。
+
+[工作台安装与扩展指南](adapters/med_study_scratch/README.md) · [自建题库示例](adapters/med_study_scratch/quiz.tsv) · [概念对照表示例](adapters/med_study_scratch/compare.tsv)
+
+还可以把任何科目的表格做成自己的插件。用[工作台制作器或本地命令行](adapters/med_study_scratch/README.md#把课程表格制成可重复使用的插件)生成可重复练习的 ZIP，支持安装和更新。
+
+![离线插件库](adapters/med_study_scratch/market.png)
+
+### 先试学
+
+在此仓库根目录使用 Python 3.10 或更高版本执行以下命令。打开生成的 `market/index.html` 可试学全部页面，按需下载兼容 ZIP。目录不包含用户学习记录，试学不需要配置模型或启动服务器。
+
+```bash
+python -m pip install .
+python -m study_agent_plugins marketplace --output market --portable --showcase
+```
+
+支持医学插件市场的工作台可从「插件 → 发现」安装完整版，先核对工具权限。内置题组是教学示例，未经临床专家统一审核。
+
+## 五个核心学习插件
+
+Python 核心通过 MCP（stdio）接入 DSH、Claude Code、Codex 等宿主。以下说明针对独立 MCP 服务，工作台中的复习排期由工作台管理。
 
 - **深度学习**：定范围 → 摸底 → 引导（3–6 个目标）→ 补讲 → 小测（单选 / 判断由程序判分，简答由模型判）→
   巩固（卡片、错题本、掌握度、记忆、日报）。卡片可导出 Markdown、Anki CSV、`.apkg`（可选 genanki）。
@@ -40,7 +61,7 @@ study-agent-plugins validate        # 检查插件清单、工具表、技能
 | Claude Code | `/plugin install study-agent-plugins --marketplace 12wang741/study-agent-plugins`（较早版本：先 `/plugin marketplace add 12wang741/study-agent-plugins`，再 `/plugin install study-agent-plugins`）；需要已安装 `uv` | 仓库根即插件：`.claude-plugin/`、`.mcp.json`（uv 启动）、`skills/`、`agents/` |
 | Codex | 合并 `adapters/codex/config.toml` 与 `AGENTS.md`，`install-skills` | 见 [adapters/codex](adapters/codex/README.md) |
 | 其他 MCP 宿主 | 命令 `study-agent-plugins mcp`（stdio） | 技能文件 `skills/*/SKILL.md` 可作为系统提示 |
-| med_study_scratch | 暂不接入，只有对应关系说明 | [adapters/med_study_scratch](adapters/med_study_scratch/README.md) |
+| med_study_scratch | 从插件市场安装完整版，或将兼容 ZIP 导入支持插件页的旧工作台 | [adapters/med_study_scratch](adapters/med_study_scratch/README.md) |
 
 ## 深度研究的两种执行方式
 
@@ -68,6 +89,8 @@ PubMed 请求只访问 NCBI / NLM 白名单主机，连接前做 SSRF 检查（�
 ## 命令行
 
 ```bash
+study-agent-plugins marketplace --output bundles             # 完整版 ZIP 与目录
+study-agent-plugins marketplace --output demo --portable --showcase
 study-agent-plugins mcp                                  # MCP stdio 服务
 study-agent-plugins install-skills [--target DIR] [--force]   # 默认 ~/.agents/skills
 study-agent-plugins export-cards --format csv --out cards.csv # md / csv / apkg / ics（--days 30）
@@ -78,6 +101,7 @@ study-agent-plugins validate
 
 ```
 src/study_agent_plugins/
+  workbench/       课程数据、交互练习、可复现 ZIP 和离线试用页
   flow/            流程运行时（spec、runtime、render、stores、sinks）
   deep_learning/   flow.json + prompts/ + handler.py
   deep_research/   flow.json + prompts/ + handler.py + engine.py（执行器）+ pubmed/net/grading/verify/identifiers
@@ -116,9 +140,7 @@ python scripts/sync_skills.py --check  # skills/ 与包内副本一致
 
 - server 模式的研究线程只存在于当前进程：服务重启后进行中的研究无法继续或取消（状态文件保留，显示为未完成）。
 - 只检索 PubMed 摘要，不读全文；证据等级按发表类型粗分，不是 GRADE。
-- **已知局限**：病例模拟按关键词 / 别名匹配学生说的项目、诊断和处理，不理解否定句——「不考虑主动脉夹层」也会算作
-  提到主动脉夹层，鉴别诊断照样得分；「不用阿司匹林」也会命中阿司匹林。复盘提示词要求模型在点评里指出这种情况，但分数以程序为准。
-  每次查体 / 检查最好只问一个项目。
+- 病例模拟仍按关键词和别名的提及计分。`negation_review` 会提示部分紧邻否定词的命中，例如“不考虑主动脉夹层”，用于复盘核对。它不自动改分，不能可靠判断跨句否定、转折或双重否定。每次查体或检查建议只问一个项目。
 - 内置的 3 个病例和机制链小测都是教学示例，未经临床专家审核（病例文件里 `reviewed: false`）；正式使用请换成有出处、经过审核的病例。
 - `.apkg` 只读「兼容旧版 Anki」导出（`collection.anki2/anki21`）；新版 `anki21b` 需在导出时勾选兼容选项。
 - 本项目用于学习，不构成医疗建议。
