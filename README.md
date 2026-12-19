@@ -1,10 +1,12 @@
 # study-agent-plugins
 
-这个仓库提供知行工作台的医学学习插件和可独立运行的 MCP 服务。0.2.0 版提供 **53 个学习插件，15 种练习方式**。可以离线读心电图、推演生理机制、用自己的表格出题，再将难点加入工作台复习。
+这个仓库提供知行工作台的医学学习插件和可独立运行的 MCP 服务。0.2.1 版提供 **53 个学习插件，15 种练习方式**。可以离线读心电图、推演生理机制、用自己的表格出题，再将难点加入工作台复习。
 
 **[下载离线试用包和全部兼容 ZIP](adapters/med_study_scratch/medical-library.zip?raw=true)**。解压后双击 `index.html` 即可使用，表格示例也在包中。
 
 [工作台安装与扩展指南](adapters/med_study_scratch/README.md) · [自建题库示例](adapters/med_study_scratch/quiz.tsv) · [概念对照表示例](adapters/med_study_scratch/compare.tsv)
+
+还可以把任何科目的表格做成自己的插件。用[工作台制作器或本地命令行](adapters/med_study_scratch/README.md#把课程表格制成可重复使用的插件)生成可重复练习的 ZIP，支持安装和更新。
 
 ![离线插件库](adapters/med_study_scratch/market.png)
 

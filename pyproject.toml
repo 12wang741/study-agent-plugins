@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "study-agent-plugins"
-version = "0.2.0"
+version = "0.2.1"
 description = "医学学习插件库、离线练习与 MCP 服务，支持知行工作台、DSH、Claude Code 和 Codex"
 readme = "README.md"
 requires-python = ">=3.10"

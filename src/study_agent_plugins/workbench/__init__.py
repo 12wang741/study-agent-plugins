@@ -13,7 +13,8 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
-from study_agent_plugins import __version__
+# The Python distribution and individual installed packages update independently.
+DEFAULT_BUNDLE_VERSION = "0.2.0"
 
 ID = re.compile("[a-z][a-z0-9-]{0,47}")
 ROOT = files(__package__)
@@ -218,37 +219,28 @@ def _zip(parts: dict[str, str]) -> bytes:
     return out.getvalue()
 
 
-@lru_cache(maxsize=256)
-def release(key: str, portable: bool = False) -> Release:
-    course = courses()[key]
-    engine = course["engine"]
-    base = {k: course[k] for k in ("id", "name", "description")}
-    base["version"] = course.get("version", __version__)
-    if portable:
-        base["id"] = key + "-lite"
-        base["name"] += " · 兼容版"
-        if not ID.fullmatch(base["id"]) or base["id"] in courses():
-            raise ValueError(f"兼容版编号无效或重复：{key}")
-    # A learner can keep the standalone and host-connected editions side by side.
-    manifest = {
-        "format": 1,
-        **base,
-        "page": {"html": "page.html", "css": "page.css", "javascript": "page.js"},
-        "tools": _tools(key, portable),
-    }
-    if len(manifest["tools"]) > 16:
-        raise ValueError(f"{key} 工具数超过清单上限")
+def _page_package(
+    manifest: dict, course: dict, *, portable: bool, literal_text: bool = False
+) -> bytes:
+    key, engine = course["id"], course["engine"]
     payload = {**course, "portable": portable}
+    serialized = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    if literal_text:
+        # Keep arbitrary table text inside JSON strings in the inline script.
+        serialized = (
+            serialized.replace("<", "\\u003c")
+            .replace("\u2028", "\\u2028")
+            .replace("\u2029", "\\u2029")
+        )
     script = "\n".join(
         [
             "(() => {",
             '"use strict";',
-            "const course = "
-            + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-            + ";",
+            "const course = " + serialized + ";",
             _read(PAGES.joinpath("common.js")),
             _read(PAGES.joinpath("sheet.js"))
-            if engine == "compare" or course["data"].get("editable")
+            if (engine == "compare" and not course["data"].get("fixed"))
+            or course["data"].get("editable")
             else "",
             _read(PAGES.joinpath(engine + ".js")),
             "})();",
@@ -270,6 +262,30 @@ def release(key: str, portable: bool = False) -> Release:
     )
     if len(raw) > 512 * 1024:
         raise ValueError(f"{key} 超过工作台包体上限")
+    return raw
+
+
+@lru_cache(maxsize=256)
+def release(key: str, portable: bool = False) -> Release:
+    course = courses()[key]
+    engine = course["engine"]
+    base = {k: course[k] for k in ("id", "name", "description")}
+    base["version"] = course.get("version", DEFAULT_BUNDLE_VERSION)
+    if portable:
+        base["id"] = key + "-lite"
+        base["name"] += " · 兼容版"
+        if not ID.fullmatch(base["id"]) or base["id"] in courses():
+            raise ValueError(f"兼容版编号无效或重复：{key}")
+    # A learner can keep the standalone and host-connected editions side by side.
+    manifest = {
+        "format": 1,
+        **base,
+        "page": {"html": "page.html", "css": "page.css", "javascript": "page.js"},
+        "tools": _tools(key, portable),
+    }
+    if len(manifest["tools"]) > 16:
+        raise ValueError(f"{key} 工具数超过清单上限")
+    raw = _page_package(manifest, course, portable=portable)
     info = {
         **base,
         **{

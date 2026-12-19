@@ -4,7 +4,7 @@ function compare([headers, ...rows], topic, edit) {
   const subject = label(topic + " · " + headers[0]);
   const dimension = select(headers.slice(1), show);
   app.replaceChildren(
-    el("div", "between", subject, btn("编辑表格", edit)),
+    edit ? el("div", "between", subject, btn("编辑表格", edit)) : subject,
     el("label", "", "选择要遮住的一列", dimension),
     hint("先回忆每个概念的这一项特征，再逐个揭晓。"),
     display,
@@ -67,32 +67,34 @@ function compare([headers, ...rows], topic, edit) {
   }
   show(0);
 }
-sheet(
-  data.rows,
-  "用同一组维度区分易混概念",
-  "第一行写列名，第一列写概念名。放入 2–20 个概念和 2–5 个比较维度，列之间用制表符分隔。",
-  (rows) => {
-    if (
-      rows.length < 3 ||
-      rows.length > 21 ||
-      rows[0].length < 3 ||
-      rows[0].length > 6
-    )
-      return "请填写表头、2–20 个概念和 2–5 个比较维度。";
-    for (const [i, row] of rows.entries()) {
-      if (row.length !== rows[0].length || !row.every(Boolean))
-        return "第 " + (i + 1) + " 行缺少内容或列数不匹配。";
+if (data.fixed) compare(data.rows, course.subjects[0]);
+else
+  sheet(
+    data.rows,
+    "用同一组维度区分易混概念",
+    "第一行写列名，第一列写概念名。放入 2–20 个概念和 2–5 个比较维度，列之间用制表符分隔。",
+    (rows) => {
       if (
-        row[0].length > 60 ||
-        row.some((cell) => cell.length > (i === 0 ? 60 : 240))
+        rows.length < 3 ||
+        rows.length > 21 ||
+        rows[0].length < 3 ||
+        rows[0].length > 6
       )
-        return "概念和表头最多 60 字，正文每格最多 240 字。";
-    }
-    if (
-      new Set(rows[0]).size !== rows[0].length ||
-      new Set(rows.slice(1).map((row) => row[0])).size !== rows.length - 1
-    )
-      return "请检查重复的概念或列名。";
-  },
-  compare,
-);
+        return "请填写表头、2–20 个概念和 2–5 个比较维度。";
+      for (const [i, row] of rows.entries()) {
+        if (row.length !== rows[0].length || !row.every(Boolean))
+          return "第 " + (i + 1) + " 行缺少内容或列数不匹配。";
+        if (
+          row[0].length > 60 ||
+          row.some((cell) => cell.length > (i === 0 ? 60 : 240))
+        )
+          return "概念和表头最多 60 字，正文每格最多 240 字。";
+      }
+      if (
+        new Set(rows[0]).size !== rows[0].length ||
+        new Set(rows.slice(1).map((row) => row[0])).size !== rows.length - 1
+      )
+        return "请检查重复的概念或列名。";
+    },
+    compare,
+  );
